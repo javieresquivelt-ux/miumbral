@@ -31,10 +31,6 @@
 ---
 
 ## 4. Registro de Uso de Herramientas de IA (Obligatorio PFM)
-
----
-
-## 4. Registro de Uso de Herramientas de IA (Obligatorio PFM)
 - **Flujo Multi-Modelo Definido:**
   - **Modelo Planificador / Arquitecto:** Antigravity (Gemini 4) — análisis de requerimientos, diseño de arquitectura, contratos API, modelo de datos y plan maestro HARNESS (`spec.md`, `agent.md`, `task.md`).
   - **Modelo Ejecutor / Coder:** OpenCode (DeepSeek) — implementación tarea por tarea de `task.md`, pruebas y commits progresivos.
