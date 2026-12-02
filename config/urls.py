@@ -20,5 +20,7 @@ urlpatterns = [
     path("unidades/", include("apps.units.urls")),
     path("residente/", include("apps.units.urls_portal")),
     path("conserjeria/", include("apps.visits.urls")),
+    path("api/v1/parking/", include("apps.parking.urls")),
+    path("api/v1/visits/", include("apps.visits.api_urls")),
     path("", home, name="home"),
 ]
