@@ -1,14 +1,14 @@
 # MiUmbral (`miumbral.cl`)
 
-Plataforma web multi-comunidad para control de acceso peatonal, técnico y de estacionamientos de visita en condominios organizados en Chile (caso piloto: **Condominio Parque Gambino, Santiago de Chile**), diseñada bajo cumplimiento de la **Ley N° 21.442 de Copropiedad Inmobiliaria** y desarrollada como **Proyecto Final de Máster (PFM) — Full Stack (Conquer Blocks)**.
+Plataforma web **multi-comunidad** para control de acceso peatonal, técnico y de estacionamientos de visita en condominios organizados en Chile (caso piloto: **Condominio Parque Gambino, Santiago de Chile**), diseñada bajo cumplimiento de la **Ley N° 21.442 de Copropiedad Inmobiliaria** y desarrollada como **Proyecto Final de Máster (PFM) — Full Stack (Conquer Blocks)**.
 
 ---
 
 ## 1. Objetivos del Proyecto
 
-- **Objetivo Real:** Reemplazar el cuaderno físico de conserjería por una herramienta rápida (*keyboard-first*) con validación matemática de RUT chileno (Módulo 11), validación telefónica cruzada con residentes y control en tiempo real del límite de **4 horas** en estacionamientos de visita.
+- **Objetivo Real:** Reemplazar el cuaderno físico de conserjería por una herramienta *keyboard-first* con validación matemática de RUT chileno (Módulo 11), validación telefónica cruzada con residentes y control en tiempo real del límite de **4 horas** en estacionamientos de visita.
 - **Arquitectura Multi-Comunidad:** Acceso desde URL única (`/login/`) con aislamiento lógico por `condominio_id` (`CondominioContextMiddleware` + `TenantQuerySetMixin`) y 4 roles (`ADMIN`, `CONSERJE`, `COMITE`, `RESIDENTE`).
-- **Objetivo Académico (PFM):** Integrar backend sólido en Django 5 + API REST en DRF + consola interactiva en React (Vite) consumiendo datos reales en producción HTTPS, con tests automatizados y trazabilidad completa.
+- **Objetivo Académico (PFM):** Backend sólido en Django 5 + API REST en DRF + consola interactiva en React (Vite) consumiendo datos reales en producción HTTPS, con tests automatizados y trazabilidad completa.
 
 ---
 
@@ -36,6 +36,20 @@ flowchart LR
     CRON --> ORM
 ```
 
+### Stack Tecnológico
+
+| Capa | Tecnología |
+| :--- | :--- |
+| Backend | Python 3.12 / Django 5.2 |
+| API REST | Django REST Framework 3.18 |
+| Frontend core | Django Templates + Tailwind CSS |
+| Frontend interactivo | React 18 + Vite 5 |
+| Base de datos | PostgreSQL 16 |
+| Tareas programadas | Django Management Commands + `cron` |
+| Contenedores/Proxy | Docker, Docker Compose, Gunicorn, Nginx |
+
+> Restricción de stack: no se usan HTMX, Alpine.js, Celery ni Redis.
+
 ---
 
 ## 3. Modelo Entidad-Relación (ERD)
@@ -60,37 +74,177 @@ erDiagram
 
 ## 4. Estructura de Archivos
 
-*(Se actualizará conforme avancen los hitos de `task.md`)*
-
-- `config/`: Configuración Django modular (`base.py`, `dev.py`, `prod.py`).
-- `apps/core/`: Multi-tenancy (`CondominioContextMiddleware`, `TenantQuerySetMixin`), `Condominio`, `AuditLog`, validador RUT Módulo 11, comandos `seed_demo_data` y `purge_expired_visits`.
-- `apps/accounts/`: Usuario, `MembresiaCondominio`, login único y selector de comunidad.
-- `apps/units/`: `Torre`, `Unidad`, `Residente` y portal de residente.
-- `apps/visits/`: `Visita`, `PreAutorizacion` y libro de visitas digital.
-- `apps/parking/`: `EstacionamientoVisita`, `BloqueoEstacionamiento` y endpoints DRF `/api/v1/`.
-- `frontend/`: Aplicación React + Vite compilada en `static/frontend/`.
-- `templates/`: Plantillas Django + Tailwind CSS (Claro/Oscuro).
-- `docker/`: Configuración Nginx y despliegue.
-- `tests/`: Pruebas unitarias y de integración (incluyendo aislamiento multi-comunidad).
-
----
-
-## 5. Instalación y Ejecución
-
-*(Las instrucciones detalladas de `.env`, Docker Compose, migraciones, `seed_demo_data`, `npm run build` y `python manage.py test` se completarán durante la fase de ejecución.)*
-
-### Variables de Entorno
-Copiar `.env.example` a `.env` y configurar las credenciales locales o de producción (nunca subir `.env` al repositorio).
-
-### Credenciales de Prueba (Demo)
-*(Se documentarán tras implementar `seed_demo_data` —base en el Hito 2, completo en el Hito 5— para los 4 roles y las 2 comunidades de ejemplo.)*
-
-### URL Pública
-- Producción: `https://miumbral.cl` *(temporal: `https://cystec.cloud`)*
+```
+miumbral/
+├── .env.example                 # Variables de entorno (plantilla, sin secretos)
+├── .gitignore                   # Excluye .env, node_modules, static/frontend, etc.
+├── .dockerignore
+├── README.md / spec.md / agent.md / task.md / memory.md
+├── manage.py
+├── requirements.txt             # Dependencias pineadas
+├── Dockerfile                   # Imagen Python 3.12 + Gunicorn + entrypoint
+├── docker-compose.yml           # Stack de producción (db, web, nginx)
+├── docker-compose.override.yml  # Overrides SOLO desarrollo local
+├── config/                      # Settings modulares (base/dev/prod)
+├── apps/
+│   ├── core/                    # Multi-tenancy, AuditLog, validadores RUT, comandos
+│   ├── accounts/                # User, MembresiaCondominio, login, selector comunidad
+│   ├── units/                   # Torre, Unidad, Residente, portal residente
+│   ├── visits/                  # Visita, PreAutorizacion, libro de visitas, API DRF
+│   └── parking/                 # EstacionamientoVisita, Bloqueo, API DRF, capacidad
+├── frontend/                    # React + Vite (consola tiempo real)
+├── templates/                   # Django Templates + Tailwind CSS
+├── static/                      # CSS/JS base + bundle compilado de Vite
+├── docker/                      # Nginx default.conf + entrypoint.sh
+└── tests/                       # Suite de tests unitarios e integración
+```
 
 ---
 
-## 6. Autor y Agradecimientos
+## 5. Roles y Credenciales de Prueba
+
+Todos los usuarios demo usan la contraseña **`Miumbral123!`**.
+
+| Usuario | Rol | Comunidad | Landing |
+| :--- | :--- | :--- | :--- |
+| `admin` | ADMIN (multi-comunidad) | Parque Gambino + Mirador Santiago | `/admin-edificio/` |
+| `conserje.parque` | CONSERJE | Parque Gambino | `/conserjeria/consola/` |
+| `comite.parque` | COMITE (solo lectura) | Parque Gambino | `/comite/` |
+| `residente.parque` | RESIDENTE | Parque Gambino | `/residente/` |
+| `conserje.mirador` | CONSERJE | Mirador Santiago | `/conserjeria/consola/` |
+| `comite.mirador` | COMITE | Mirador Santiago | `/comite/` |
+| `residente.mirador` | RESIDENTE | Mirador Santiago | `/residente/` |
+
+---
+
+## 6. Instalación y Ejecución (desarrollo local)
+
+### Requisitos
+- Python 3.12+, Node 18+, Docker + Docker Compose.
+
+### Pasos
+```bash
+# 1. Entorno virtual y dependencias
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+# 2. Variables de entorno
+cp .env.example .env
+# Para desarrollo local fuera de Docker, fijar en .env:
+#   POSTGRES_HOST=localhost
+#   POSTGRES_PORT=5434
+
+# 3. Base de datos PostgreSQL (Docker, solo el servicio db)
+docker compose up -d db
+
+# 4. Migraciones y datos de demostración
+python manage.py migrate
+python manage.py seed_demo_data
+
+# 5. Compilar el frontend React (consola)
+cd frontend && npm install && npm run build && cd ..
+
+# 6. Servidor de desarrollo
+python manage.py runserver
+```
+
+Abrir `http://127.0.0.1:8000/login/` y entrar con un usuario demo.
+
+> Nota: en desarrollo se usa `runserver` (settings `dev`, `DEBUG=True`). El servicio `web` de Docker Compose usa settings de producción con `SECURE_SSL_REDIRECT=True`, por lo que **no** se usa `docker compose up` completo para probar en local por HTTP.
+
+### Tests
+```bash
+python manage.py test
+```
+La suite cubre: validador RUT, aislamiento multi-comunidad (anti-IDOR), RBAC, flujo de visitas (registro, validación cruzada, consumo de pre-autorización), API de parking (status/bloqueos/checkout) y purga Ley 21.442.
+
+---
+
+## 7. API REST (`/api/v1/`)
+
+Todos los endpoints requieren sesión autenticada + `condominio_activo` válido.
+
+| Método | Endpoint | Roles |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/parking/status/` | ADMIN, CONSERJE, COMITE |
+| `GET` | `/api/v1/parking/blocks/` | ADMIN, CONSERJE, COMITE |
+| `POST` | `/api/v1/parking/blocks/` | ADMIN, CONSERJE |
+| `PATCH` | `/api/v1/parking/blocks/<id>/` | ADMIN, CONSERJE |
+| `GET` | `/api/v1/visits/active/` | ADMIN, CONSERJE, COMITE |
+| `POST` | `/api/v1/visits/<id>/checkout/` | ADMIN, CONSERJE |
+
+---
+
+## 8. Despliegue en Producción (VPS Hostinger)
+
+URL pública: `https://miumbral.cl` (temporal: `https://cystec.cloud`).
+
+### Checklist de despliegue HTTPS
+
+```bash
+# 1. Variables de entorno reales en el VPS (crear .env, nunca versionar)
+#    SECRET_KEY=<generar secreto largo>
+#    DEBUG=False
+#    ALLOWED_HOSTS=miumbral.cl,cystec.cloud
+#    CSRF_TRUSTED_ORIGINS=https://miumbral.cl,https://cystec.cloud
+#    POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD (credenciales seguras)
+
+# 2. Compilar el frontend ANTES de construir la imagen
+cd frontend && npm install && npm run build && cd ..
+
+# 3. Construir e iniciar el stack (sin el override de desarrollo)
+docker compose -f docker-compose.yml up -d --build
+#    El entrypoint ejecuta migrate + collectstatic automáticamente.
+
+# 4. Poblar datos de demostración
+docker compose -f docker-compose.yml exec web python manage.py seed_demo_data
+
+# 5. Certificado SSL con Let's Encrypt (webroot; requiere el HTTP de nginx activo)
+docker compose -f docker-compose.yml run --rm certbot ...
+
+# 6. Activar el bloque HTTPS de docker/nginx/default.conf
+#    (descomentar la sección `server { listen 443 ssl ... }`) y:
+docker compose -f docker-compose.yml restart nginx
+
+# 7. Verificación final
+curl -I https://miumbral.cl/login/
+```
+
+### Seguridad en producción
+- `DEBUG=False`, `SECRET_KEY` desde `.env` (prod.py exige su presencia).
+- `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `SECURE_HSTS_*`.
+- `CSRF_COOKIE_HTTPONLY=False` (solo para que React lea `csrftoken`); protección CSRF activa en todo `POST/PATCH/DELETE`.
+- `.env`, `.sqlite3`, `node_modules/` y `static/frontend/` fuera de Git.
+- No se requiere CORS: el frontend se sirve desde el mismo dominio (same-origin).
+
+### Cumplimiento Ley N° 21.442
+```bash
+# Programar en crontab (ej. diario a las 03:00)
+0 3 * * * cd /ruta/miumbral && docker compose -f docker-compose.yml exec -T web python manage.py purge_expired_visits >> /var/log/miumbral-purge.log 2>&1
+```
+
+---
+
+## 9. Guía de Demo Reproducible (guion de 5 minutos)
+
+> Requisito previo: `docker compose up -d db`, `migrate`, `seed_demo_data`, `npm run build`, `runserver`.
+
+| Tiempo | Acción | Qué mostrar |
+| :--- | :--- | :--- |
+| 0:00–0:30 | Contexto | Problema del cuaderno físico; propuesta MiUmbral + Ley 21.442. |
+| 0:30–1:00 | Login `admin` | Autenticación única y **selector de comunidad** (multi-comunidad). |
+| 1:00–1:30 | Admin | Configura capacidad/`meses_retencion_datos`; mantenedor de torres/unidades/residentes. |
+| 1:30–2:00 | Login `residente.parque` | Crea una **pre-autorización** para su visita. |
+| 2:00–3:00 | Login `conserje.parque` | Consola React: estacionamientos en tiempo real, temporizador 4h (verde/amarillo/rojo) y bloqueo por mantención. |
+| 3:00–3:45 | Conserje → nueva visita | Registro *keyboard-first* (F2/F3), validación RUT Módulo 11, validación telefónica cruzada y **consumo automático** de la pre-autorización. |
+| 3:45–4:15 | Checkout | Salida de un vehículo excedido → `tiempo_excedido` marcado; cupo liberado. |
+| 4:15–4:45 | Login `comite.parque` | Panel de auditoría **solo lectura** (métricas + `AuditLog`). |
+| 4:45–5:00 | Cierre | `purge_expired_visits` (anonimización Ley 21.442) + suite de tests (`python manage.py test`). |
+
+---
+
+## 10. Autor
 
 - **Autor:** Javier Esquivel — Máster en Desarrollo Full Stack, Conquer Blocks.
 - **Repositorio:** [github.com/javieresquivelt-ux/miumbral](https://github.com/javieresquivelt-ux/miumbral)

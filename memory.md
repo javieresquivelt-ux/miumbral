@@ -38,6 +38,12 @@
 - **Cumplimiento Ley 21.442:** `purge_expired_visits` anonimiza nombre/RUT/patente de visitas con `fecha_ingreso < now − meses_retencion_datos`, marca `anonimizado=True` y registra `PURGA_ANONIMIZACION` en `AuditLog` (idempotente por el filtro `anonimizado=False`).
 - **`seed_demo_data` completo:** añade torres/unidades/residentes, visitas normal/técnica/en regla/próxima a vencer/excedida (con `EstacionamientoVisita`) y 1 bloqueo; visitas/bloqueos se crean solo si no existen (idempotente).
 
+### [Hito 6 — Cierre — 2026-12-02]
+- **Verificación final de regresión:** `python manage.py test` → **39 tests OK**; `python manage.py check` sin issues; `makemigrations --check --dry-run` sin cambios.
+- **Chequeo de seguridad:** sin `.env` ni secretos versionados (solo `.env.example`); `DEBUG=False` en `prod.py`; `SECRET_KEY` exigida por entorno; `CSRF_COOKIE_HTTPONLY=False` (solo para React); sin CORS (frontend same-origin).
+- **Despliegue producción:** `docker-compose.override.yml` (solo dev, expone `db` en `5434`) separado del `docker-compose.yml` base; `docker/entrypoint.sh` ejecuta `migrate` + `collectstatic` al arrancar; `static/frontend` se incluye en la imagen (se retiró de `.dockerignore`) porque se compila con `npm run build` antes del build de Docker; `nginx/default.conf` con bloque HTTPS listo para Let's Encrypt (ACME webroot en `./certbot/www`).
+- **Documentación PFM:** `README.md` completado (estructura, credenciales por rol, instalación, tests, API, checklist de despliegue HTTPS y guía de demo reproducible de 5 minutos).
+
 ---
 
 ## 3. Errores Relevantes y Resoluciones
@@ -59,6 +65,9 @@
 ### [Hito 4 — 2026-12-02]
 - **`get_object_or_404` en DRF:** funciona como aislamiento (404 JSON) porque DRF convierte `Http404`/`PermissionDenied` en `Response`; no fue necesario `TenantQuerySetMixin` en APIViews.
 - **Nombres determinísticos de Vite:** `entryFileNames: 'parking-console.js'` y `assetFileNames` para CSS evitan depender del `manifest` de Vite; `templates/conserjeria/consola.html` carga el bundle con `{% static %}`.
+
+### [Hito 6 — Cierre — 2026-12-02]
+- **Separación dev/prod en Docker Compose:** el puerto de `db` (5434) se movió a `docker-compose.override.yml` para no exponer puertos de desarrollo en producción; en el VPS se usa `docker compose -f docker-compose.yml up -d` (el override NO se despliega).
 
 ---
 
