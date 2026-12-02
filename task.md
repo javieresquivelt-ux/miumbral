@@ -213,3 +213,13 @@
     4. **Test:** Verificar en `tests/test_visits_flow.py` que un RUT inválido en `VisitaFormView` renderiza `role="alert"` y clase de error sin `<p><ul`.
   - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%; errores visibles en rojo con icono y borde rojo en modo Claro y Oscuro.
   - **Commit:** `fix(ui): style form validation errors, invalid input borders and alert banners`
+
+- [x] **7.11 Excluir cuentas ya asignadas en `ResidenteForm`, quitar preselección y bloquear autofill**
+  - **Archivos:** `apps/units/forms.py`, `templates/units/object_form.html`, `tests/test_tenant_isolation.py`
+  - **Detalle:**
+    1. En `ResidenteForm._usuarios_residentes(condominio)`, filtrar cuentas `RESIDENTE` activas del condominio **excluyendo** usuarios que ya tienen un `Residente` vinculado en ese condominio (`~Q(residentes__unidad__torre__condominio=condominio)`), manteniendo `Q(pk=self.instance.user_id)` en edición.
+    2. Eliminar `_preseleccionar_residente` para que al crear un residente siempre inicie en `"Sin cuenta (solo teléfono para conserjería)"`.
+    3. Añadir `autocomplete="off"` en el `<form>` de `templates/units/object_form.html` y `autocomplete="new-password"` en `nueva_password` para evitar autofill del navegador en campos telefónicos.
+    4. Actualizar `ResidenteFormIsolationTests` en `tests/test_tenant_isolation.py` para verificar exclusión de usuarios ya asignados y valor inicial vacío.
+  - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%; un usuario ya asignado a un departamento no aparece al crear otro residente.
+  - **Commit:** `fix(units): exclude already-assigned resident users and disable browser autofill`
