@@ -1,6 +1,6 @@
 # Plan Maestro de Ejecución (`task.md`) — MiUmbral
 
-> Estado actual: **En Ejecución (Fase EJECUTAR de HARNESS) — Hito 3 completado (3.1, 3.2, 3.3)**
+> Estado actual: **En Ejecución (Fase EJECUTAR de HARNESS) — Hito 4 completado (4.1, 4.2, 4.3)**
 
 ---
 
@@ -71,21 +71,21 @@
 ---
 
 ## Hito 4: API REST (DRF) y Consola React en Tiempo Real (Estacionamientos 4h)
-- [ ] **4.1 Modelos `EstacionamientoVisita`, `BloqueoEstacionamiento` y servicio de capacidad**
+- [x] **4.1 Modelos `EstacionamientoVisita`, `BloqueoEstacionamiento` y servicio de capacidad**
   - **Dependencia explícita:** Hito 3.2 (`EstacionamientoVisita` referencia a `Visita`).
   - **Archivos:** `apps/parking/models.py`, `apps/parking/migrations/0001_initial.py`, `apps/parking/services.py`
   - **Detalle:** Cálculo de `capacidad_operativa = capacidad_total - sum(bloqueos_activos)` y `cupos_libres = max(0, capacidad_operativa - ocupados_actuales)`. Integrar validación de `cupos_libres > 0` al registrar visita vehicular en 3.2.
   - **Criterio de aceptación:** `makemigrations` + `migrate` verificados; servicio calcula cupos y bloquea ingresos con `cupos_libres == 0`.
   - **Commit:** `feat(parking): add EstacionamientoVisita, BloqueoEstacionamiento models, migrations and capacity service`
 
-- [ ] **4.2 Permisos DRF (`apps/core/permissions.py`), Serializers, Endpoints `/api/v1/` y tests de API + aislamiento**
+- [x] **4.2 Permisos DRF (`apps/core/permissions.py`), Serializers, Endpoints `/api/v1/` y tests de API + aislamiento**
   - **Dependencia:** Hito 4.1.
   - **Archivos:** `apps/core/permissions.py`, `apps/parking/{serializers,api_views,urls}.py`, `apps/visits/{serializers,api_views}.py`, `config/urls.py`, `tests/test_parking_api.py`
   - **Detalle:** Endpoints `GET /api/v1/parking/status/`, `GET/POST /api/v1/parking/blocks/`, `PATCH /api/v1/parking/blocks/<id>/`, `GET /api/v1/visits/active/`, `POST /api/v1/visits/<id>/checkout/` (unificado para visita peatonal/técnica/vehicular; libera estacionamiento si existe y marca `tiempo_excedido`).
   - **Criterio de aceptación:** `python manage.py test tests.test_parking_api` pasa verificando JSON, permisos por rol y aislamiento multi-condominio.
   - **Commit:** `feat(api): expose DRF endpoints with RBAC/tenant permissions and API tests`
 
-- [ ] **4.3 Construir Consola React + Vite e integrarla en Conserjería**
+- [x] **4.3 Construir Consola React + Vite e integrarla en Conserjería**
   - **Dependencia:** Hito 4.2.
   - **Archivos:** `frontend/{package.json,vite.config.js,index.html}`, `frontend/src/{main.jsx,App.jsx}`, `frontend/src/api/client.js`, `frontend/src/components/{ParkingStatsHeader,ActiveVisitsTable,CountdownBadge,MaintenanceModal}.jsx`, `templates/conserjeria/consola.html`
   - **Detalle:** Temporizador regresivo de 4h en vivo (Verde `>30m`, Amarillo `<=30m`, Rojo parpadeante excedido), checkout inmediato con `X-CSRFToken`, modal de mantención y filtro rápido.

@@ -28,6 +28,11 @@
 - **RBAC aplicado a vistas de dominio:** CRUD de unidades (`rol ADMIN`), conserjería (`ADMIN`/`CONSERJE`), comité (`COMITE`, solo lectura) y portal residente (`RESIDENTE`, filtrado por su propia unidad). Aislamiento por `condominio_activo` en querysets y en el endpoint JSON de validación telefónica (`get_object_or_404` con `torre__condominio=...`).
 - **Consumo de `PreAutorizacion`:** al registrar visita se detecta pre-autorización vigente (misma unidad + RUT + `fecha_programada==hoy`, `utilizada=False`) y se marca `estado=PRE_AUTORIZADO`, `es_programada=True`, `utilizada=True` + `AuditLog`.
 
+### [Hito 4 — 2026-12-02]
+- **Control de estacionamientos (4h):** `EstacionamientoVisita` (OneToOne a `Visita`, `hora_limite = hora_inicio + 4h`) y `BloqueoEstacionamiento` con servicio de capacidad (`capacidad_operativa = total − bloqueados_activos`, `cupos_libres = max(0, operativa − ocupados)`). La validación `cupos_libres > 0` se integra en `VisitaFormView` (campos opcionales `patente`/`numero_box`).
+- **API DRF con RBAC y aislamiento:** permisos `IsConserje` (ADMIN/CONSERJE, escritura) e `IsOperativoRead` (ADMIN/CONSERJE/COMITE, lectura) en `apps/core/permissions.py`; aislamiento multi-condominio vía `get_object_or_404(..., condominio=request.condominio_activo)` (DRF mapea `Http404` → 404 JSON). Checkout unificado (peatonal/técnica/vehicular) que libera el estacionamiento y marca `tiempo_excedido` si `ahora > hora_limite`.
+- **Consola React + Vite:** `frontend/` compila a `static/frontend/parking-console.{js,css}` con nombres determinísticos; `fetch` con `credentials: 'same-origin'` y `X-CSRFToken` desde cookie `csrftoken`. El bundle NO se versiona (`.gitignore` excluye `static/frontend/`); se genera en el deploy (Hito 6.2) con `npm run build`.
+
 ---
 
 ## 3. Errores Relevantes y Resoluciones
@@ -45,6 +50,10 @@
 - **Separación `units/views.py` (CRUD) vs `units/portal_views.py` (portal):** el portal residente importa modelos de `apps.visits`; para no romper el commit progresivo de 3.1 (que no debe depender de visits), el portal se aisló en un módulo y namespace propios (`residente:portal`).
 - **Namespaces de URL por rol:** se definieron `core:configuracion` (ADMIN), `conserjeria:visita_form` (CONSERJE), `core:auditoria` (COMITE) y `residente:portal` (RESIDENTE), alineando `ROL_DASHBOARD_URLS` de `apps/accounts/views.py`.
 - **Estacionamiento diferido:** el registro de visitas de 3.2 no incluye asignación de estacionamiento; se integra en 4.1 (según nota de `task.md`).
+
+### [Hito 4 — 2026-12-02]
+- **`get_object_or_404` en DRF:** funciona como aislamiento (404 JSON) porque DRF convierte `Http404`/`PermissionDenied` en `Response`; no fue necesario `TenantQuerySetMixin` en APIViews.
+- **Nombres determinísticos de Vite:** `entryFileNames: 'parking-console.js'` y `assetFileNames` para CSS evitan depender del `manifest` de Vite; `templates/conserjeria/consola.html` carga el bundle con `{% static %}`.
 
 ---
 
