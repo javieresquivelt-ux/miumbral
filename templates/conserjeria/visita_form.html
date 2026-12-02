@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Registro de visita — MiUmbral{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-2xl rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
+  <h1 class="mb-4 text-2xl font-semibold">Registro de visita</h1>
+
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    {% for field in form %}
+      <div>
+        <label class="mb-1 block text-sm font-medium">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}<p class="mt-1 text-sm text-red-600">{{ field.errors }}</p>{% endif %}
+      </div>
+    {% endfor %}
+    <button type="submit" class="rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">Registrar visita</button>
+  </form>
+
+  <div id="residentes-info" class="mt-6 hidden rounded border border-slate-200 p-4 dark:border-slate-700">
+    <h2 class="mb-2 font-medium">Residentes de la unidad (validación telefónica)</h2>
+    <ul id="residentes-lista" class="space-y-1 text-sm"></ul>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var select = document.getElementById('id_unidad');
+  var info = document.getElementById('residentes-info');
+  var lista = document.getElementById('residentes-lista');
+
+  function cargar() {
+    var id = select && select.value;
+    if (!id) { info.classList.add('hidden'); return; }
+    fetch('/conserjeria/api/unidad/' + id + '/residentes/')
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        lista.innerHTML = '';
+        (d.residentes || []).forEach(function (res) {
+          var li = document.createElement('li');
+          li.textContent = res.nombre + ' — ' + res.telefono_principal +
+            (res.telefono_secundario ? ' / ' + res.telefono_secundario : '');
+          lista.appendChild(li);
+        });
+        info.classList.remove('hidden');
+      });
+  }
+
+  if (select) {
+    select.addEventListener('change', cargar);
+    cargar();
+  }
+})();
+</script>
+{% endblock %}

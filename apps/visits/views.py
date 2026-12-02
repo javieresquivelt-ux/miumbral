@@ -1,0 +1,104 @@
+"""Vistas del libro de visitas digital (conserjería)."""
+
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse_lazy
+from django.utils import timezone
+from django.views import View
+from django.views.generic.edit import CreateView
+
+from apps.core.mixins import RoleRequiredMixin
+from apps.core.services import registrar_audit_log
+from apps.units.models import Residente, Unidad
+
+from .forms import VisitaForm
+from .models import PreAutorizacion, Visita
+
+
+class ConserjeMixin(LoginRequiredMixin, RoleRequiredMixin):
+    roles_permitidos = ["ADMIN", "CONSERJE"]
+
+
+class VisitaFormView(ConserjeMixin, CreateView):
+    model = Visita
+    form_class = VisitaForm
+    template_name = "conserjeria/visita_form.html"
+    success_url = reverse_lazy("conserjeria:visita_form")
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["condominio"] = self.request.condominio_activo
+        return kwargs
+
+    def form_valid(self, form):
+        visita = form.instance
+        visita.registrado_por = self.request.user
+
+        pre_autorizacion = self._detectar_preautorizacion(form.cleaned_data)
+        if pre_autorizacion is not None:
+            visita.estado_autorizacion = Visita.EstadoAutorizacion.PRE_AUTORIZADO
+            visita.es_programada = True
+
+        self.object = form.save()
+
+        if pre_autorizacion is not None:
+            pre_autorizacion.utilizada = True
+            pre_autorizacion.save(update_fields=["utilizada"])
+            registrar_audit_log(
+                self.request.condominio_activo,
+                self.request.user,
+                "PRE_AUTORIZACION_CONSUMIDA",
+                f"Visita {self.object.pk} / PreAutorizacion {pre_autorizacion.pk}",
+            )
+
+        registrar_audit_log(
+            self.request.condominio_activo,
+            self.request.user,
+            "VISITA_REGISTRADA",
+            f"Visita {self.object.pk} ({self.object.get_tipo_visita_display()})",
+        )
+        return redirect(self.get_success_url())
+
+    def _detectar_preautorizacion(self, data):
+        unidad = data.get("unidad")
+        rut = data.get("rut_documento")
+        if not unidad or not rut:
+            return None
+        hoy = timezone.localdate()
+        return (
+            PreAutorizacion.objects.filter(
+                unidad=unidad,
+                rut_visitante=rut,
+                fecha_programada=hoy,
+                utilizada=False,
+            )
+            .first()
+        )
+
+
+class ResidentesUnidadView(ConserjeMixin, View):
+    """Devuelve residentes y teléfonos de una unidad para validación cruzada."""
+
+    def get(self, request, unidad_id):
+        unidad = get_object_or_404(
+            Unidad, pk=unidad_id, torre__condominio=request.condominio_activo
+        )
+        residentes = Residente.objects.filter(unidad=unidad, activo=True)
+        data = {
+            "unidad": {
+                "id": unidad.id,
+                "numero": unidad.numero,
+                "torre": unidad.torre.nombre,
+                "tipo": unidad.get_tipo_display(),
+            },
+            "residentes": [
+                {
+                    "nombre": r.nombre_completo,
+                    "telefono_principal": r.telefono_principal,
+                    "telefono_secundario": r.telefono_secundario,
+                }
+                for r in residentes
+            ],
+        }
+        return JsonResponse(data)

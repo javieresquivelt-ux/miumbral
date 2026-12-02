@@ -1,0 +1,123 @@
+"""Tests del flujo de visitas en conserjería (registro, RUT, pre-autorización,
+validación cruzada y aislamiento/RBAC)."""
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.accounts.models import MembresiaCondominio
+from apps.core.models import Condominio
+from apps.units.models import Residente, Torre, Unidad
+from apps.visits.models import PreAutorizacion, Visita
+
+User = get_user_model()
+
+
+class VisitaFlowTests(TestCase):
+    def setUp(self):
+        self.c1 = Condominio.objects.create(nombre="Condominio A")
+        self.c2 = Condominio.objects.create(nombre="Condominio B")
+
+        self.conserje = User.objects.create_user(username="conserjeA", password="pass12345")
+        self.residente_user = User.objects.create_user(username="residenteA", password="pass12345")
+        self.conserje_b = User.objects.create_user(username="conserjeB", password="pass12345")
+
+        MembresiaCondominio.objects.create(user=self.conserje, condominio=self.c1, rol="CONSERJE")
+        MembresiaCondominio.objects.create(user=self.residente_user, condominio=self.c1, rol="RESIDENTE")
+        MembresiaCondominio.objects.create(user=self.conserje_b, condominio=self.c2, rol="CONSERJE")
+
+        self.torre_a = Torre.objects.create(condominio=self.c1, nombre="Torre A")
+        self.torre_b = Torre.objects.create(condominio=self.c2, nombre="Torre B")
+        self.unidad_a = Unidad.objects.create(torre=self.torre_a, numero="402")
+        self.unidad_b = Unidad.objects.create(torre=self.torre_b, numero="101")
+        self.residente = Residente.objects.create(
+            unidad=self.unidad_a,
+            user=self.residente_user,
+            nombre_completo="Juan Pérez",
+            telefono_principal="912345678",
+        )
+
+    def _login(self, user, condominio):
+        self.client.login(username=user.username, password="pass12345")
+        session = self.client.session
+        session["condominio_id"] = condominio.id
+        session.save()
+
+    def test_conserje_registra_visita_peatonal(self):
+        self._login(self.conserje, self.c1)
+        response = self.client.post(
+            reverse("conserjeria:visita_form"),
+            {
+                "unidad": self.unidad_a.id,
+                "tipo_documento": "RUT",
+                "rut_documento": "12.345.678-5",
+                "nombre_visitante": "María González",
+                "tipo_visita": "RESIDENTE",
+                "estado_autorizacion": "AUTORIZADO_LLAMADA",
+                "autorizado_por_nombre": "Juan Pérez",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Visita.objects.count(), 1)
+        visita = Visita.objects.first()
+        self.assertEqual(visita.estado_autorizacion, "AUTORIZADO_LLAMADA")
+        self.assertEqual(visita.registrado_por, self.conserje)
+
+    def test_rut_invalido_rechazado(self):
+        self._login(self.conserje, self.c1)
+        response = self.client.post(
+            reverse("conserjeria:visita_form"),
+            {
+                "unidad": self.unidad_a.id,
+                "tipo_documento": "RUT",
+                "rut_documento": "12.345.678-4",
+                "nombre_visitante": "Visitante Inválido",
+                "tipo_visita": "RESIDENTE",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Visita.objects.count(), 0)
+
+    def test_consumo_preautorizacion(self):
+        self._login(self.conserje, self.c1)
+        pre = PreAutorizacion.objects.create(
+            unidad=self.unidad_a,
+            creado_por=self.residente_user,
+            rut_visitante="12.345.678-5",
+            nombre_visitante="María González",
+            fecha_programada=timezone.localdate(),
+        )
+        response = self.client.post(
+            reverse("conserjeria:visita_form"),
+            {
+                "unidad": self.unidad_a.id,
+                "tipo_documento": "RUT",
+                "rut_documento": "123456785",
+                "nombre_visitante": "María González",
+                "tipo_visita": "RESIDENTE",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        visita = Visita.objects.first()
+        self.assertEqual(visita.estado_autorizacion, "PRE_AUTORIZADO")
+        self.assertTrue(visita.es_programada)
+        pre.refresh_from_db()
+        self.assertTrue(pre.utilizada)
+
+    def test_residentes_unidad_aislado_por_condominio(self):
+        self._login(self.conserje_b, self.c2)
+        response = self.client.get(
+            reverse("conserjeria:residentes_unidad", args=[self.unidad_a.id])
+        )
+        self.assertEqual(response.status_code, 404)
+
+    def test_rol_residente_bloqueado_en_conserjeria(self):
+        self._login(self.residente_user, self.c1)
+        response = self.client.get(reverse("conserjeria:visita_form"))
+        self.assertEqual(response.status_code, 403)
+
+    def test_rol_residente_bloqueado_en_unidades_admin(self):
+        self._login(self.residente_user, self.c1)
+        response = self.client.get(reverse("unidades:list"))
+        self.assertEqual(response.status_code, 403)
