@@ -177,3 +177,9 @@
     4. **Templates Django:** `overflow-x-auto` con `min-w` limpio en `usuarios_list.html`; `flex-col sm:flex-row` / `flex-wrap` en `unidades_list.html` y `residente_portal.html`; `grid-cols-1 sm:grid-cols-2` en `auditoria.html`; ajuste de padding `p-4 sm:p-6` en `login.html`.
   - **Criterio de aceptación:** `npm run build`, `python manage.py check`, `python manage.py test` (47 tests OK) y checklist visual manual en `360px`, `768px` y `1280px` (Claro y Oscuro) sin desborde horizontal, registrado en `memory.md`.
   - **Commit:** `feat(ui): make navbar, React console and templates full responsive`
+
+- [x] **7.7 Corrección `FieldError` en edición/eliminación de Unidades y Residentes**
+  - **Archivos:** `apps/units/views.py`
+  - **Detalle:** `UnidadUpdateView`, `UnidadDeleteView` (`tenant_lookup = "torre__condominio"`) y `ResidenteUpdateView`, `ResidenteDeleteView` (`tenant_lookup = "unidad__torre__condominio"`) heredaban de `TenantQuerySetMixin` sin sobreescribir `tenant_lookup`.
+  - **Criterio de aceptación:** Edición y eliminación de unidades/residentes sin `FieldError`; 47 tests OK.
+  - **Commit:** `fix(units): set tenant_lookup on Unidad and Residente update/delete views`

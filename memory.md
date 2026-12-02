@@ -80,6 +80,7 @@
 
 ### [Post-Cierre — UX — 2026-12-02]
 - **`/` mostraba un placeholder tras el login:** detectado en prueba manual. La raíz devolvía "MiUmbral — en construcción" y, al entrar, no había enlaces para navegar al resto de módulos. Resolución en dos commits: `home_view` en `accounts/views.py` (redirección por sesión/rol) y navbar por rol en `base.html`.
+- **`FieldError: Cannot resolve keyword 'condominio'` al eliminar/editar Unidad o Residente:** detectado en prueba manual (`/unidades/unidades/6/eliminar/`). `UnidadUpdateView`/`UnidadDeleteView` y `ResidenteUpdateView`/`ResidenteDeleteView` heredaban `TenantQuerySetMixin` con `tenant_lookup = 'condominio'` por defecto. Resolución (`24f0d13`): asignar `tenant_lookup = 'torre__condominio'` y `'unidad__torre__condominio'` respectivamente.
 
 ---
 
