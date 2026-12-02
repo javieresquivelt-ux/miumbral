@@ -124,7 +124,11 @@
 .search {
   position: relative;
   flex: 1;
-  max-width: 22rem;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .search { max-width: 22rem; }
 }
 
 .search-icon {
@@ -336,6 +340,54 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   padding: 1rem 0;
 }
 
-@media (max-width: 720px) {
+/* --- Responsive --- */
+@media (max-width: 767px) {
   .stats-cards { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Vista móvil: tarjetas; tablet/desktop: tabla */
+.visit-cards { display: block; }
+.visit-table { display: none; }
+
+@media (min-width: 768px) {
+  .visit-cards { display: none; }
+  .visit-table { display: block; }
+}
+
+.visit-card {
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+  padding: 0.875rem 1rem;
+  margin-bottom: 0.75rem;
+  background: var(--panel);
+}
+
+.visit-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.visit-card-name {
+  font-weight: 600;
+}
+
+.visit-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.visit-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }

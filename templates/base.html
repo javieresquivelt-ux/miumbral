@@ -61,17 +61,45 @@
 <body class="min-h-screen bg-slate-50 text-slate-900 antialiased dark:bg-slate-900 dark:text-slate-100" {% block body_attrs %}{% endblock %}>
   {% block header %}
   <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/80 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
-    <nav class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3">
-      <div class="flex flex-wrap items-center gap-1">
-        <a href="/" class="mr-2 flex items-center gap-2">
-          <img src="{% static 'img/logo-mark.svg' %}" alt="MiUmbral" class="h-8 w-8">
-          <span class="text-lg tracking-tight text-slate-900 dark:text-white">
-            <span class="font-normal">Mi</span><span class="font-bold">Umbral</span>
-          </span>
-        </a>
+    <nav class="mx-auto max-w-7xl px-4 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button id="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Abrir menú"
+                  class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 md:hidden">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
 
-        {% if request.membresia_activa %}
-          <div class="ml-2 flex flex-wrap items-center gap-1">
+          <a href="/" class="flex items-center gap-2">
+            <img src="{% static 'img/logo-mark.svg' %}" alt="MiUmbral" class="h-8 w-8">
+            <span class="text-lg tracking-tight text-slate-900 dark:text-white">
+              <span class="font-normal">Mi</span><span class="font-bold">Umbral</span>
+            </span>
+          </a>
+        </div>
+
+        <div class="flex items-center gap-2">
+          {% if request.membresia_activa.rol == 'ADMIN' or request.membresia_activa.rol == 'CONSERJE' %}
+            <a href="{% url 'conserjeria:visita_form' %}"
+               class="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-600"
+               aria-label="Nueva visita">
+              <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M10 5a1 1 0 0 1 1 1v3h3a1 1 0 1 1 0 2h-3v3a1 1 0 1 1-2 0v-3H6a1 1 0 1 1 0-2h3V6a1 1 0 0 1 1-1Z"/></svg>
+              <span class="hidden md:inline">Nueva visita</span>
+              <span class="hidden rounded bg-emerald-600 px-1 text-[10px] md:inline">F2</span>
+            </a>
+          {% endif %}
+
+          <button id="theme-toggle" type="button"
+                  class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                  aria-label="Alternar tema claro/oscuro">
+            <span id="theme-toggle-icon" aria-hidden="true">🌙</span>
+          </button>
+        </div>
+      </div>
+
+      {# Menú: vertical desplegable en móvil, horizontal en desktop. #}
+      <div id="mobile-menu" class="hidden flex-col gap-2 border-t border-slate-200 pt-3 mt-3 dark:border-slate-800 md:mt-0 md:flex md:flex-row md:items-center md:justify-between md:border-0 md:pt-0">
+        <div class="flex flex-col gap-1 md:flex-row md:items-center">
+          {% if request.membresia_activa %}
             {% if request.membresia_activa.rol == 'ADMIN' %}
               <a href="{% url 'core:configuracion' %}" class="nav-link {% if request.resolver_match.url_name == 'configuracion' %}active{% endif %}">Configuración</a>
               <a href="{% url 'unidades:list' %}" class="nav-link {% if request.resolver_match.url_name == 'list' %}active{% endif %}">Unidades</a>
@@ -86,47 +114,30 @@
             {% elif request.membresia_activa.rol == 'RESIDENTE' %}
               <a href="{% url 'residente:portal' %}" class="nav-link {% if request.resolver_match.url_name == 'portal' %}active{% endif %}">Portal</a>
             {% endif %}
-          </div>
-        {% endif %}
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        {% if request.user.is_authenticated %}
-          {% if request.membresia_activa.rol == 'ADMIN' or request.membresia_activa.rol == 'CONSERJE' %}
-            <a href="{% url 'conserjeria:visita_form' %}"
-               class="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-600">
-              <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M10 5a1 1 0 0 1 1 1v3h3a1 1 0 1 1 0 2h-3v3a1 1 0 1 1-2 0v-3H6a1 1 0 1 1 0-2h3V6a1 1 0 0 1 1-1Z"/></svg>
-              Nueva visita <span class="hidden rounded bg-emerald-600 px-1 text-[10px] sm:inline">F2</span>
-            </a>
           {% endif %}
+        </div>
 
-          {% if request.user.membresias.count > 1 %}
-            <a href="{% url 'accounts:select_condominio' %}" class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400">Cambiar</a>
+        <div class="flex flex-col gap-2 md:flex-row md:items-center">
+          {% if request.user.is_authenticated %}
+            {% if request.membresia_activa %}
+              <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                {{ request.condominio_activo.nombre }} · {{ request.membresia_activa.get_rol_display }}
+              </span>
+            {% endif %}
+
+            {% if request.user.membresias.count > 1 %}
+              <a href="{% url 'accounts:select_condominio' %}" class="nav-link">Cambiar</a>
+            {% endif %}
+
+            <form method="post" action="{% url 'accounts:logout' %}" class="m-0">
+              {% csrf_token %}
+              <button type="submit" class="nav-link">Salir</button>
+            </form>
           {% endif %}
-
-          <form method="post" action="{% url 'accounts:logout' %}" class="m-0">
-            {% csrf_token %}
-            <button type="submit" class="rounded-lg px-2 py-1.5 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800">Salir</button>
-          </form>
-        {% endif %}
-
-        <button id="theme-toggle" type="button"
-                class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                aria-label="Alternar tema claro/oscuro">
-          <span id="theme-toggle-icon" aria-hidden="true">🌙</span>
-        </button>
-      </div>
-    </nav>
-    {% if request.user.is_authenticated and request.membresia_activa %}
-      <div class="border-t border-slate-100 bg-slate-50/70 dark:border-slate-800/80 dark:bg-slate-900/50">
-        <div class="mx-auto flex max-w-7xl items-center px-4 py-1.5">
-          <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
-            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-            {{ request.condominio_activo.nombre }} · {{ request.membresia_activa.get_rol_display }}
-          </span>
         </div>
       </div>
-    {% endif %}
+    </nav>
   </header>
   {% endblock %}
 
@@ -135,6 +146,7 @@
   </main>
 
   <script src="{% static 'js/theme-toggle.js' %}"></script>
+  <script src="{% static 'js/mobile-menu.js' %}"></script>
   <script src="{% static 'js/keyboard-shortcuts.js' %}"></script>
   {% block extra_js %}{% endblock %}
 </body>

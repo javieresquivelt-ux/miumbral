@@ -167,3 +167,13 @@
     2. **Atajo de teclado:** Soportar `Alt+ArrowLeft` (y `Esc` cuando no haya modal abierto ni foco en un input activo) en `keyboard-shortcuts.js` para activar el botón `[data-back-url]` de la vista actual.
   - **Criterio de aceptación:** Navegación completa ida y vuelta por teclado (`Tab`/`Enter` y `Alt+ArrowLeft`) verificada sin regresiones en tests.
   - **Commit:** `feat(ui): add accessible back navigation buttons and keyboard shortcut`
+
+- [x] **7.6 Diseño Full Responsive (Móvil 360px, Tablet 768px y Desktop) en Claro/Oscuro**
+  - **Archivos:** `templates/base.html`, `static/js/mobile-menu.js`, `frontend/src/index.css`, `frontend/src/components/{ParkingStatsHeader,ActiveVisitsTable}.jsx`, `templates/admin_edificio/usuarios_list.html`, `templates/units/{unidades_list,residente_portal}.html`, `templates/comite/auditoria.html`, `templates/accounts/login.html`
+  - **Decisiones confirmadas (Planificador ↔ Ejecutor):**
+    1. **Breakpoint único `768px` (`md`)** en toda la app (estandarizar `720px` → `768px` en `frontend/src/index.css`).
+    2. **Consola React autocontenida en `index.css`:** Sin clases Tailwind nuevas en JSX; usar `.visits-cards` (`< 768px`) y `.visits-table` (`>= 768px`) reutilizando chips/badges y filtrado existentes.
+    3. **Navbar móvil (`base.html` + `mobile-menu.js`):** Mantener visible el CTA compacto `+ Nueva visita` (para `ADMIN`/`CONSERJE`) + toggle Sol/Luna + botón hamburguesa (`aria-expanded`/`aria-controls`); enlaces, `Cambiar` y `Salir` dentro del panel móvil. `mobile-menu.js` cierra con `Esc` llamando `stopPropagation()` para no colisionar con `keyboard-shortcuts.js`.
+    4. **Templates Django:** `overflow-x-auto` con `min-w` limpio en `usuarios_list.html`; `flex-col sm:flex-row` / `flex-wrap` en `unidades_list.html` y `residente_portal.html`; `grid-cols-1 sm:grid-cols-2` en `auditoria.html`; ajuste de padding `p-4 sm:p-6` en `login.html`.
+  - **Criterio de aceptación:** `npm run build`, `python manage.py check`, `python manage.py test` (47 tests OK) y checklist visual manual en `360px`, `768px` y `1280px` (Claro y Oscuro) sin desborde horizontal, registrado en `memory.md`.
+  - **Commit:** `feat(ui): make navbar, React console and templates full responsive`
