@@ -20,6 +20,12 @@ export default function MaintenanceModal({ onClose, onSaved }) {
     loadBlocks()
   }, [])
 
+  useEffect(() => {
+    const handler = () => onClose()
+    window.addEventListener('miumbral:esc', handler)
+    return () => window.removeEventListener('miumbral:esc', handler)
+  }, [onClose])
+
   const crear = async () => {
     try {
       await apiFetch('/api/v1/parking/blocks/', {

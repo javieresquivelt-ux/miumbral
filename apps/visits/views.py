@@ -40,6 +40,13 @@ class VisitaFormView(ConserjeMixin, CreateView):
         kwargs["condominio"] = self.request.condominio_activo
         return kwargs
 
+    def get_initial(self):
+        initial = super().get_initial()
+        tipo = self.request.GET.get("tipo")
+        if tipo in Visita.TipoVisita.values:
+            initial["tipo_visita"] = tipo
+        return initial
+
     def form_valid(self, form):
         patente = form.cleaned_data.get("patente", "").strip()
         condominio = self.request.condominio_activo
