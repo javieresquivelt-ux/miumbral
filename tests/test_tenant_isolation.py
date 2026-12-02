@@ -18,6 +18,8 @@ from apps.accounts.models import MembresiaCondominio
 from apps.core.middleware import CondominioContextMiddleware
 from apps.core.mixins import RoleRequiredMixin, TenantQuerySetMixin
 from apps.core.models import Condominio
+from apps.units.forms import ResidenteForm
+from apps.units.models import Residente, Torre, Unidad
 
 User = get_user_model()
 
@@ -142,3 +144,59 @@ class RoleRequiredMixinTests(SimpleTestCase):
         view = _AdminOnly()
         request = SimpleNamespace(membresia_activa=SimpleNamespace(rol="ADMIN"))
         self.assertEqual(view.dispatch(request), "ok")
+
+
+# --- Aislamiento del campo `user` en ResidenteForm ----------------------------
+
+
+class ResidenteFormIsolationTests(TestCase):
+    def setUp(self):
+        self.c1 = Condominio.objects.create(nombre="Condominio A")
+        self.c2 = Condominio.objects.create(nombre="Condominio B")
+
+        self.residente_a = User.objects.create_user(username="resA", password="x")
+        self.residente_b = User.objects.create_user(username="resB", password="x")
+        self.admin_a = User.objects.create_user(username="adminA", password="x")
+
+        MembresiaCondominio.objects.create(user=self.residente_a, condominio=self.c1, rol="RESIDENTE")
+        MembresiaCondominio.objects.create(user=self.residente_b, condominio=self.c2, rol="RESIDENTE")
+        MembresiaCondominio.objects.create(user=self.admin_a, condominio=self.c1, rol="ADMIN")
+
+        torre_a = Torre.objects.create(condominio=self.c1, nombre="Torre A")
+        torre_b = Torre.objects.create(condominio=self.c2, nombre="Torre B")
+        self.unidad_a = Unidad.objects.create(torre=torre_a, numero="101")
+        self.unidad_b = Unidad.objects.create(torre=torre_b, numero="202")
+
+    def test_user_field_no_expone_otros_condominios_ni_otros_roles(self):
+        form = ResidenteForm(condominio=self.c1)
+        ids = set(form.fields["user"].queryset.values_list("id", flat=True))
+        self.assertIn(self.residente_a.id, ids)
+        self.assertNotIn(self.residente_b.id, ids)
+        self.assertNotIn(self.admin_a.id, ids)
+
+    def test_unidad_field_filtrada_por_condominio(self):
+        form = ResidenteForm(condominio=self.c1)
+        ids = set(form.fields["unidad"].queryset.values_list("id", flat=True))
+        self.assertEqual(ids, {self.unidad_a.id})
+
+    def test_preselecciona_unico_residente(self):
+        form = ResidenteForm(condominio=self.c1)
+        self.assertEqual(form.fields["user"].initial, self.residente_a.id)
+
+    def test_no_preselecciona_con_varios_residentes(self):
+        otro = User.objects.create_user(username="resA2", password="x")
+        MembresiaCondominio.objects.create(user=otro, condominio=self.c1, rol="RESIDENTE")
+        form = ResidenteForm(condominio=self.c1)
+        self.assertIsNone(form.fields["user"].initial)
+
+    def test_edicion_conserva_usuario_actual_sin_membresia_activa(self):
+        residente = Residente.objects.create(
+            unidad=self.unidad_a,
+            user=self.residente_a,
+            nombre_completo="Juan Pérez",
+            telefono_principal="912345678",
+        )
+        MembresiaCondominio.objects.filter(user=self.residente_a, condominio=self.c1).update(activo=False)
+        form = ResidenteForm(instance=residente, condominio=self.c1)
+        ids = set(form.fields["user"].queryset.values_list("id", flat=True))
+        self.assertIn(self.residente_a.id, ids)
