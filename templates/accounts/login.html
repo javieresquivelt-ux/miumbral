@@ -1,33 +1,84 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Iniciar sesión — MiUmbral{% endblock %}
 
+{% block header %}{% endblock %}
+
+{% block main_class %}p-0{% endblock %}
+
 {% block content %}
-<div class="mx-auto max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-  <h1 class="mb-4 text-2xl font-semibold">Iniciar sesión</h1>
+<div class="flex min-h-screen">
+  {# Panel izquierdo (brand) — solo desktop #}
+  <aside class="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-slate-900 p-12 lg:flex">
+    <div class="absolute inset-0 opacity-40">
+      <img src="{% static 'img/logo-brand.jpg' %}" alt="" class="h-full w-full object-cover">
+    </div>
+    <div class="absolute inset-0 bg-gradient-to-br from-slate-900/80 via-slate-900/60 to-emerald-900/40"></div>
 
-  {% if form.non_field_errors %}
-    <div class="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">
-      {% for error in form.non_field_errors %}
-        <p>{{ error }}</p>
-      {% endfor %}
+    <div class="relative z-10 flex items-center gap-3">
+      <img src="{% static 'img/logo-mark.svg' %}" alt="MiUmbral" class="h-12 w-12">
+      <span class="text-2xl text-white"><span class="font-normal">Mi</span><span class="font-bold">Umbral</span></span>
     </div>
-  {% endif %}
 
-  <form method="post" class="space-y-4">
-    {% csrf_token %}
-    <div>
-      <label for="{{ form.username.id_for_label }}" class="mb-1 block text-sm font-medium">Usuario</label>
-      {{ form.username }}
+    <div class="relative z-10">
+      <h1 class="max-w-md text-4xl font-bold leading-tight text-white">
+        Control de acceso y estacionamientos de visita, en un solo lugar.
+      </h1>
+      <p class="mt-4 max-w-md text-slate-300">
+        Digitaliza la conserjería de tu condominio en Chile: libro de visitas,
+        validación de RUT y límite de 4 horas en tiempo real.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <span class="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm text-white ring-1 ring-white/20">
+          <span class="h-2 w-2 rounded-full bg-emerald-400"></span> Control de 4 horas
+        </span>
+        <span class="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm text-white ring-1 ring-white/20">
+          <span class="h-2 w-2 rounded-full bg-sky-400"></span> Ley N° 21.442
+        </span>
+      </div>
     </div>
-    <div>
-      <label for="{{ form.password.id_for_label }}" class="mb-1 block text-sm font-medium">Contraseña</label>
-      {{ form.password }}
+
+    <p class="relative z-10 text-xs text-slate-400">© 2026 MiUmbral · Condominios organizados en Chile</p>
+  </aside>
+
+  {# Panel derecho (formulario) #}
+  <section class="flex w-full items-center justify-center bg-slate-50 px-6 py-12 dark:bg-slate-900 lg:w-1/2">
+    <div class="w-full max-w-sm">
+      <div class="mb-8 flex items-center gap-3 lg:hidden">
+        <img src="{% static 'img/logo-mark.svg' %}" alt="MiUmbral" class="h-10 w-10">
+        <span class="text-xl text-slate-900 dark:text-white"><span class="font-normal">Mi</span><span class="font-bold">Umbral</span></span>
+      </div>
+
+      <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Bienvenido de nuevo</h2>
+      <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Ingresa para acceder a tu comunidad.</p>
+
+      <div class="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-800/60">
+        {% if form.non_field_errors %}
+          <div class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">
+            {% for error in form.non_field_errors %}
+              <p>{{ error }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <form method="post" class="space-y-5">
+          {% csrf_token %}
+          <div>
+            <label for="{{ form.username.id_for_label }}" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Usuario</label>
+            {{ form.username }}
+          </div>
+          <div>
+            <label for="{{ form.password.id_for_label }}" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Contraseña</label>
+            {{ form.password }}
+          </div>
+          <button type="submit"
+                  class="w-full rounded-xl bg-gradient-to-r from-sky-500 to-emerald-500 px-4 py-2.5 font-semibold text-white shadow-sm transition hover:from-sky-600 hover:to-emerald-600 focus:outline-none focus:ring-2 focus:ring-sky-500/40">
+            Entrar
+          </button>
+        </form>
+      </div>
     </div>
-    <button type="submit"
-            class="w-full rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">
-      Entrar
-    </button>
-  </form>
+  </section>
 </div>
 {% endblock %}

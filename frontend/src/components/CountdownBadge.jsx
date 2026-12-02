@@ -17,7 +17,7 @@ export default function CountdownBadge({ horaLimite, excedido }) {
 
   return (
     <span className={className}>
-      {isExcedido ? 'EXCEDIDO' : formatCountdown(ms)}
+      {isExcedido ? 'Excedido' : formatCountdown(ms)}
     </span>
   )
 }

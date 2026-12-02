@@ -5,25 +5,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token }}">
+  <link rel="icon" href="{% static 'img/logo-mark.svg' %}" type="image/svg+xml">
   <title>{% block title %}MiUmbral{% endblock %}</title>
 
-  {# TODO: reemplazar el CDN de desarrollo por Tailwind compilado en `static/css/tailwind.css` (Hito 5 / producción). #}
+  {# TODO: reemplazar el CDN de desarrollo por Tailwind compilado en `static/css/tailwind.css` (producción). #}
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = { darkMode: 'class', theme: { extend: {} } };
+    tailwind.config = { darkMode: 'class', theme: { extend: {
+      colors: {
+        brand: { sky: '#0EA5E9', emerald: '#10B981', slate: '#0F172A' },
+      },
+    } } };
   </script>
-  <style>
-    .nav-link {
-      border-radius: 0.375rem;
-      padding: 0.5rem 0.75rem;
-      font-size: 0.875rem;
-      color: #475569;
-      text-decoration: none;
-    }
-    .nav-link:hover { background: #f1f5f9; color: #0f172a; }
-    .dark .nav-link { color: #cbd5e1; }
-    .dark .nav-link:hover { background: #334155; color: #ffffff; }
-  </style>
 
   {# Aplica el tema guardado antes de pintar para evitar parpadeo (FOUC). #}
   <script>
@@ -36,54 +29,94 @@
     })();
   </script>
 
+  <style>
+    .nav-link {
+      border-radius: 0.5rem;
+      padding: 0.5rem 0.875rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #64748b;
+      text-decoration: none;
+      transition: color 150ms, background-color 150ms;
+    }
+    .nav-link:hover { background: #f1f5f9; color: #0f172a; }
+    .nav-link.active { background: #e0f2fe; color: #0284c7; }
+    .dark .nav-link { color: #94a3b8; }
+    .dark .nav-link:hover { background: #1e293b; color: #f1f5f9; }
+    .dark .nav-link.active { background: #0c4a6e; color: #7dd3fc; }
+  </style>
+
   {% block extra_head %}{% endblock %}
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 antialiased dark:bg-slate-900 dark:text-slate-100" {% block body_attrs %}{% endblock %}>
-  <header class="border-b border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
+  {% block header %}
+  <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/80 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
     <nav class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3">
       <div class="flex flex-wrap items-center gap-1">
-        <a href="/" class="mr-3 text-lg font-semibold tracking-tight">MiUmbral</a>
+        <a href="/" class="mr-2 flex items-center gap-2">
+          <img src="{% static 'img/logo-mark.svg' %}" alt="MiUmbral" class="h-8 w-8">
+          <span class="text-lg tracking-tight text-slate-900 dark:text-white">
+            <span class="font-normal">Mi</span><span class="font-bold">Umbral</span>
+          </span>
+        </a>
 
         {% if request.membresia_activa %}
-          {% if request.membresia_activa.rol == 'ADMIN' %}
-            <a href="{% url 'core:configuracion' %}" class="nav-link">Configuración</a>
-            <a href="{% url 'unidades:list' %}" class="nav-link">Unidades</a>
-            <a href="{% url 'conserjeria:consola' %}" class="nav-link">Consola</a>
-            <a href="{% url 'conserjeria:visita_form' %}" class="nav-link">Registrar visita</a>
-          {% elif request.membresia_activa.rol == 'CONSERJE' %}
-            <a href="{% url 'conserjeria:consola' %}" class="nav-link">Consola</a>
-            <a href="{% url 'conserjeria:visita_form' %}" class="nav-link">Registrar visita</a>
-          {% elif request.membresia_activa.rol == 'COMITE' %}
-            <a href="{% url 'core:auditoria' %}" class="nav-link">Auditoría</a>
-          {% elif request.membresia_activa.rol == 'RESIDENTE' %}
-            <a href="{% url 'residente:portal' %}" class="nav-link">Portal</a>
-          {% endif %}
+          <div class="ml-2 flex flex-wrap items-center gap-1">
+            {% if request.membresia_activa.rol == 'ADMIN' %}
+              <a href="{% url 'core:configuracion' %}" class="nav-link {% if request.resolver_match.url_name == 'configuracion' %}active{% endif %}">Configuración</a>
+              <a href="{% url 'unidades:list' %}" class="nav-link {% if request.resolver_match.url_name == 'list' %}active{% endif %}">Unidades</a>
+              <a href="{% url 'conserjeria:consola' %}" class="nav-link {% if request.resolver_match.url_name == 'consola' %}active{% endif %}">Consola</a>
+              <a href="{% url 'conserjeria:visita_form' %}" class="nav-link {% if request.resolver_match.url_name == 'visita_form' %}active{% endif %}">Registrar visita</a>
+            {% elif request.membresia_activa.rol == 'CONSERJE' %}
+              <a href="{% url 'conserjeria:consola' %}" class="nav-link {% if request.resolver_match.url_name == 'consola' %}active{% endif %}">Consola</a>
+              <a href="{% url 'conserjeria:visita_form' %}" class="nav-link {% if request.resolver_match.url_name == 'visita_form' %}active{% endif %}">Registrar visita</a>
+            {% elif request.membresia_activa.rol == 'COMITE' %}
+              <a href="{% url 'core:auditoria' %}" class="nav-link {% if request.resolver_match.url_name == 'auditoria' %}active{% endif %}">Auditoría</a>
+            {% elif request.membresia_activa.rol == 'RESIDENTE' %}
+              <a href="{% url 'residente:portal' %}" class="nav-link {% if request.resolver_match.url_name == 'portal' %}active{% endif %}">Portal</a>
+            {% endif %}
+          </div>
         {% endif %}
       </div>
 
-      <div class="flex flex-wrap items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2">
         {% if request.user.is_authenticated %}
-          <span class="hidden text-sm text-slate-500 dark:text-slate-400 lg:block">
-            {{ request.condominio_activo.nombre }} · {{ request.membresia_activa.get_rol_display }}
-          </span>
-          {% if request.user.membresias.count > 1 %}
-            <a href="{% url 'accounts:select_condominio' %}" class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400">Cambiar comunidad</a>
+          {% if request.membresia_activa %}
+            <span class="hidden items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300 md:flex">
+              <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+              {{ request.condominio_activo.nombre }} · {{ request.membresia_activa.get_rol_display }}
+            </span>
           {% endif %}
+
+          {% if request.membresia_activa.rol == 'ADMIN' or request.membresia_activa.rol == 'CONSERJE' %}
+            <a href="{% url 'conserjeria:visita_form' %}"
+               class="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-600">
+              <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M10 5a1 1 0 0 1 1 1v3h3a1 1 0 1 1 0 2h-3v3a1 1 0 1 1-2 0v-3H6a1 1 0 1 1 0-2h3V6a1 1 0 0 1 1-1Z"/></svg>
+              Nueva visita <span class="hidden rounded bg-emerald-600 px-1 text-[10px] sm:inline">F2</span>
+            </a>
+          {% endif %}
+
+          {% if request.user.membresias.count > 1 %}
+            <a href="{% url 'accounts:select_condominio' %}" class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400">Cambiar</a>
+          {% endif %}
+
           <form method="post" action="{% url 'accounts:logout' %}" class="m-0">
             {% csrf_token %}
-            <button type="submit" class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400">Salir</button>
+            <button type="submit" class="rounded-lg px-2 py-1.5 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800">Salir</button>
           </form>
         {% endif %}
+
         <button id="theme-toggle" type="button"
-                class="rounded-md p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+                class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                 aria-label="Alternar tema claro/oscuro">
           <span id="theme-toggle-icon" aria-hidden="true">🌙</span>
         </button>
       </div>
     </nav>
   </header>
+  {% endblock %}
 
-  <main class="mx-auto max-w-7xl px-4 py-6">
+  <main class="{% block main_class %}mx-auto max-w-7xl px-4 py-6{% endblock %}">
     {% block content %}{% endblock %}
   </main>
 

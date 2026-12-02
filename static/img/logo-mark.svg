@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" role="img" aria-label="MiUmbral">
+  <defs>
+    <linearGradient id="miumbral-grad" x1="12" y1="108" x2="108" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0EA5E9"/>
+      <stop offset="55%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+  </defs>
+  <!-- Torres / Condominio -->
+  <path d="M40 44V26l14-10 14 10v32" stroke="url(#miumbral-grad)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M68 32l12 6v28" stroke="url(#miumbral-grad)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M74 42h4M74 50h4M74 58h4" stroke="url(#miumbral-grad)" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M54 16v42" stroke="url(#miumbral-grad)" stroke-width="4" stroke-linecap="round"/>
+  <!-- Marco de puerta / Umbral -->
+  <path d="M12 96h14V44h28v26" stroke="url(#miumbral-grad)" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M26 44l14 8v44l-14-6V44z" fill="url(#miumbral-grad)" fill-opacity="0.22" stroke="url(#miumbral-grad)" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="35" cy="72" r="2.2" fill="url(#miumbral-grad)"/>
+  <!-- Doble Check de validación -->
+  <path d="M44 74l14 16 44-44" stroke="url(#miumbral-grad)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M58 98l44-44" stroke="url(#miumbral-grad)" stroke-width="5" stroke-linecap="round"/>
+</svg>
