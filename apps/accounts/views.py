@@ -22,7 +22,7 @@ def _membresias_activas(user):
     return MembresiaCondominio.objects.filter(user=user, activo=True).select_related("condominio")
 
 
-def _url_por_rol(rol: str) -> str:
+def url_por_rol(rol: str) -> str:
     name = ROL_DASHBOARD_URLS.get(rol)
     if not name:
         return "/"
@@ -30,6 +30,16 @@ def _url_por_rol(rol: str) -> str:
         return reverse(name)
     except NoReverseMatch:
         return "/"
+
+
+def home_view(request):
+    """Redirige según sesión: login, selector de comunidad o dashboard del rol."""
+    if request.user.is_authenticated:
+        membresia = getattr(request, "membresia_activa", None)
+        if membresia is not None:
+            return redirect(url_por_rol(membresia.rol))
+        return redirect("accounts:select_condominio")
+    return redirect("accounts:login")
 
 
 def _asignar_condominio(request, membresia):
@@ -46,7 +56,7 @@ def login_view(request):
             membresias = list(_membresias_activas(user))
             if len(membresias) == 1:
                 _asignar_condominio(request, membresias[0])
-                return redirect(_url_por_rol(membresias[0].rol))
+                return redirect(url_por_rol(membresias[0].rol))
             if len(membresias) >= 2:
                 return redirect("accounts:select_condominio")
             logout(request)
@@ -64,10 +74,10 @@ def select_condominio(request):
     if membresias.count() == 1:
         membresia = membresias.first()
         _asignar_condominio(request, membresia)
-        return redirect(_url_por_rol(membresia.rol))
+        return redirect(url_por_rol(membresia.rol))
     if request.method == "POST":
         membresia = membresias.filter(condominio_id=request.POST.get("condominio_id")).first()
         if membresia:
             _asignar_condominio(request, membresia)
-            return redirect(_url_por_rol(membresia.rol))
+            return redirect(url_por_rol(membresia.rol))
     return render(request, "accounts/select_condominio.html", {"membresias": membresias})

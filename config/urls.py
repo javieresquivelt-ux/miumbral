@@ -1,17 +1,9 @@
-"""URLs raíz de MiUmbral.
-
-Las URLs de las apps de dominio (accounts, units, visits, parking y la API DRF)
-se incorporarán conforme avancen los hitos de `task.md`.
-"""
+"""URLs raíz de MiUmbral."""
 
 from django.contrib import admin
-from django.http import HttpResponse
 from django.urls import include, path
 
-
-def home(request):
-    return HttpResponse("MiUmbral — en construcción")
-
+from apps.accounts.views import home_view
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -22,5 +14,5 @@ urlpatterns = [
     path("conserjeria/", include("apps.visits.urls")),
     path("api/v1/parking/", include("apps.parking.urls")),
     path("api/v1/visits/", include("apps.visits.api_urls")),
-    path("", home, name="home"),
+    path("", home_view, name="home"),
 ]
