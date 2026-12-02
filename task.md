@@ -1,6 +1,6 @@
 # Plan Maestro de Ejecución (`task.md`) — MiUmbral
 
-> Estado actual: **En Ejecución (Fase EJECUTAR de HARNESS) — Hito 4 completado (4.1, 4.2, 4.3)**
+> Estado actual: **En Ejecución (Fase EJECUTAR de HARNESS) — Hito 5 completado (5.1, 5.2)**
 
 ---
 
@@ -95,13 +95,13 @@
 ---
 
 ## Hito 5: UX Keyboard-First y Cumplimiento Ley 21.442 (Purga + Seed Completo)
-- [ ] **5.1 Implementar atajos globales *Keyboard-First* en consola y vistas operativas**
+- [x] **5.1 Implementar atajos globales *Keyboard-First* en consola y vistas operativas**
   - **Archivos:** `static/js/keyboard-shortcuts.js`, actualización en `templates/base.html` y `templates/conserjeria/`
   - **Detalle:** Atajos `F2`/`Alt+N` (Nueva visita), `F3`/`Alt+T` (Visita técnica), `F4`/`Alt+S` (Buscar salida), `Alt+P` (Ajustar estacionamientos), `Esc` (Cerrar modales) con `preventDefault()` seguro.
   - **Criterio de aceptación:** Atajos y navegación `Tab`/`Enter` verificados en consola y formularios.
   - **Commit:** `feat(ui): add keyboard-first global shortcuts with safe browser fallbacks`
 
-- [ ] **5.2 Implementar `purge_expired_visits` y ampliar `seed_demo_data` completo + tests**
+- [x] **5.2 Implementar `purge_expired_visits` y ampliar `seed_demo_data` completo + tests**
   - **Archivos:** `apps/core/management/commands/purge_expired_visits.py`, `apps/core/management/commands/seed_demo_data.py`, `tests/test_purge_command.py`
   - **Detalle:** Anonimización respetando `meses_retencion_datos` por condominio. Ampliar `seed_demo_data` con torres, unidades, residentes, visitas activas (normal, técnica, vehículo en regla, próximo a vencer, excedido) y bloqueos en ambas comunidades.
   - **Criterio de aceptación:** `python manage.py test tests.test_purge_command` pasa y `seed_demo_data` genera escenario completo idempotente.

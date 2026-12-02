@@ -33,6 +33,11 @@
 - **API DRF con RBAC y aislamiento:** permisos `IsConserje` (ADMIN/CONSERJE, escritura) e `IsOperativoRead` (ADMIN/CONSERJE/COMITE, lectura) en `apps/core/permissions.py`; aislamiento multi-condominio vía `get_object_or_404(..., condominio=request.condominio_activo)` (DRF mapea `Http404` → 404 JSON). Checkout unificado (peatonal/técnica/vehicular) que libera el estacionamiento y marca `tiempo_excedido` si `ahora > hora_limite`.
 - **Consola React + Vite:** `frontend/` compila a `static/frontend/parking-console.{js,css}` con nombres determinísticos; `fetch` con `credentials: 'same-origin'` y `X-CSRFToken` desde cookie `csrftoken`. El bundle NO se versiona (`.gitignore` excluye `static/frontend/`); se genera en el deploy (Hito 6.2) con `npm run build`.
 
+### [Hito 5 — 2026-12-02]
+- **Atajos keyboard-first:** `static/js/keyboard-shortcuts.js` activa F2/Alt+N (nueva visita), F3/Alt+T (visita técnica vía `?tipo=TECNICA`), F4/Alt+S (consola), Alt+P (estacionamientos) y Esc (evento `miumbral:esc` que cierra el modal de mantención). Solo operan en vistas con `data-shortcuts="conserjeria"` y usan `preventDefault()`.
+- **Cumplimiento Ley 21.442:** `purge_expired_visits` anonimiza nombre/RUT/patente de visitas con `fecha_ingreso < now − meses_retencion_datos`, marca `anonimizado=True` y registra `PURGA_ANONIMIZACION` en `AuditLog` (idempotente por el filtro `anonimizado=False`).
+- **`seed_demo_data` completo:** añade torres/unidades/residentes, visitas normal/técnica/en regla/próxima a vencer/excedida (con `EstacionamientoVisita`) y 1 bloqueo; visitas/bloqueos se crean solo si no existen (idempotente).
+
 ---
 
 ## 3. Errores Relevantes y Resoluciones
