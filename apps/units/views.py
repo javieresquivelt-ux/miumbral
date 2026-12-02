@@ -66,6 +66,7 @@ class UnidadUpdateView(AdminCondominioMixin, UpdateView):
     form_class = UnidadForm
     template_name = "units/object_form.html"
     success_url = reverse_lazy("unidades:list")
+    tenant_lookup = "torre__condominio"
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
@@ -77,6 +78,7 @@ class UnidadDeleteView(AdminCondominioMixin, DeleteView):
     model = Unidad
     template_name = "units/object_confirm_delete.html"
     success_url = reverse_lazy("unidades:list")
+    tenant_lookup = "torre__condominio"
 
 
 # --- CRUD de Residente -------------------------------------------------------
@@ -98,6 +100,7 @@ class ResidenteUpdateView(AdminCondominioMixin, UpdateView):
     form_class = ResidenteForm
     template_name = "units/object_form.html"
     success_url = reverse_lazy("unidades:list")
+    tenant_lookup = "unidad__torre__condominio"
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
@@ -109,3 +112,4 @@ class ResidenteDeleteView(AdminCondominioMixin, DeleteView):
     model = Residente
     template_name = "units/object_confirm_delete.html"
     success_url = reverse_lazy("unidades:list")
+    tenant_lookup = "unidad__torre__condominio"
