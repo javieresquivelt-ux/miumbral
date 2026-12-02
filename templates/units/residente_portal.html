@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Portal residente — MiUmbral{% endblock %}
+
+{% block content %}
+<h1 class="mb-6 text-2xl font-semibold">Portal de residente</h1>
+
+<section class="mb-6 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+  <h2 class="mb-2 text-lg font-medium">Tus unidades</h2>
+  <ul class="text-sm">
+    {% for unidad in unidades %}
+      <li>{{ unidad.torre.nombre }} — {{ unidad.numero }} ({{ unidad.get_tipo_display }})</li>
+    {% empty %}
+      <li class="text-slate-400">No hay unidades asociadas a tu usuario.</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="mb-6 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+  <h2 class="mb-3 text-lg font-medium">Actualizar datos de contacto</h2>
+  {% for residente in residentes %}
+    <form method="post" class="mb-3 space-y-2">
+      {% csrf_token %}
+      <input type="hidden" name="residente_id" value="{{ residente.pk }}">
+      <input type="hidden" name="editar_telefono" value="1">
+      <input type="text" name="nombre_completo" value="{{ residente.nombre_completo }}"
+             class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-700">
+      <input type="text" name="telefono_principal" value="{{ residente.telefono_principal }}"
+             class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-700">
+      <input type="text" name="telefono_secundario" value="{{ residente.telefono_secundario }}"
+             class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-700">
+      <button type="submit" class="rounded-md bg-blue-600 px-4 py-2 text-sm text-white">Guardar</button>
+    </form>
+  {% empty %}
+    <p class="text-sm text-slate-400">Sin residentes vinculados.</p>
+  {% endfor %}
+</section>
+
+<section class="mb-6 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+  <h2 class="mb-3 text-lg font-medium">Crear pre-autorización</h2>
+  <form method="post" class="space-y-3">
+    {% csrf_token %}
+    <input type="hidden" name="crear_preautorizacion" value="1">
+    {{ pre_form.as_p }}
+    <button type="submit" class="rounded-md bg-blue-600 px-4 py-2 text-sm text-white">Crear pre-autorización</button>
+  </form>
+</section>
+
+<section class="mb-6 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+  <h2 class="mb-2 text-lg font-medium">Pre-autorizaciones</h2>
+  <ul class="text-sm space-y-1">
+    {% for pre in pre_autorizaciones %}
+      <li>{{ pre.nombre_visitante }} ({{ pre.rut_visitante }}) — {{ pre.fecha_programada|date:"d/m/Y" }}{% if pre.utilizada %} <span class="text-slate-400">(usada)</span>{% endif %}</li>
+    {% empty %}
+      <li class="text-slate-400">Sin pre-autorizaciones.</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+  <h2 class="mb-2 text-lg font-medium">Historial de visitas</h2>
+  <ul class="text-sm space-y-1">
+    {% for visita in visitas %}
+      <li>{{ visita.nombre_visitante }} — {{ visita.fecha_ingreso|date:"d/m/Y H:i" }} ({{ visita.get_tipo_visita_display }})</li>
+    {% empty %}
+      <li class="text-slate-400">Sin visitas registradas.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

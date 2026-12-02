@@ -16,5 +16,9 @@ def home(request):
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("apps.accounts.urls")),
+    path("", include("apps.core.urls")),
+    path("unidades/", include("apps.units.urls")),
+    path("residente/", include("apps.units.urls_portal")),
+    path("conserjeria/", include("apps.visits.urls")),
     path("", home, name="home"),
 ]

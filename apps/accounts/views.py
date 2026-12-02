@@ -11,9 +11,9 @@ from .models import MembresiaCondominio
 # Redirección según rol (las vistas destino se crean en hitos posteriores;
 # si la URL aún no existe, se cae de forma segura a "/").
 ROL_DASHBOARD_URLS = {
-    MembresiaCondominio.Rol.ADMIN: "admin_edificio:configuracion",
-    MembresiaCondominio.Rol.CONSERJE: "conserjeria:consola",
-    MembresiaCondominio.Rol.COMITE: "comite:auditoria",
+    MembresiaCondominio.Rol.ADMIN: "core:configuracion",
+    MembresiaCondominio.Rol.CONSERJE: "conserjeria:visita_form",
+    MembresiaCondominio.Rol.COMITE: "core:auditoria",
     MembresiaCondominio.Rol.RESIDENTE: "residente:portal",
 }
 
