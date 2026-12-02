@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Consola — MiUmbral{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'frontend/parking-console.css' %}">
+{% endblock %}
+
+{% block content %}
+<div id="react-parking-console"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script type="module" crossorigin src="{% static 'frontend/parking-console.js' %}"></script>
+{% endblock %}

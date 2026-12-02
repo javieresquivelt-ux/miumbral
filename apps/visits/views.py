@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views import View
+from django.views.generic import TemplateView
 from django.views.generic.edit import CreateView
 
 from apps.core.mixins import RoleRequiredMixin
@@ -22,6 +23,10 @@ from .models import PreAutorizacion, Visita
 
 class ConserjeMixin(LoginRequiredMixin, RoleRequiredMixin):
     roles_permitidos = ["ADMIN", "CONSERJE"]
+
+
+class ConsolaView(ConserjeMixin, TemplateView):
+    template_name = "conserjeria/consola.html"
 
 
 class VisitaFormView(ConserjeMixin, CreateView):

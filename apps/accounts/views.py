@@ -12,7 +12,7 @@ from .models import MembresiaCondominio
 # si la URL aún no existe, se cae de forma segura a "/").
 ROL_DASHBOARD_URLS = {
     MembresiaCondominio.Rol.ADMIN: "core:configuracion",
-    MembresiaCondominio.Rol.CONSERJE: "conserjeria:visita_form",
+    MembresiaCondominio.Rol.CONSERJE: "conserjeria:consola",
     MembresiaCondominio.Rol.COMITE: "core:auditoria",
     MembresiaCondominio.Rol.RESIDENTE: "residente:portal",
 }
