@@ -44,6 +44,16 @@
     .dark .nav-link { color: #94a3b8; }
     .dark .nav-link:hover { background: #1e293b; color: #f1f5f9; }
     .dark .nav-link.active { background: #0c4a6e; color: #7dd3fc; }
+
+    .back-link {
+      display: inline-flex; align-items: center; gap: 0.375rem;
+      border-radius: 0.75rem; padding: 0.5rem 0.875rem;
+      font-size: 0.875rem; font-weight: 500; color: #64748b;
+      transition: background-color 150ms, color 150ms; text-decoration: none;
+    }
+    .back-link:hover { background: #f1f5f9; color: #0f172a; }
+    .dark .back-link { color: #94a3b8; }
+    .dark .back-link:hover { background: #1e293b; color: #f1f5f9; }
   </style>
 
   {% block extra_head %}{% endblock %}
@@ -65,6 +75,7 @@
             {% if request.membresia_activa.rol == 'ADMIN' %}
               <a href="{% url 'core:configuracion' %}" class="nav-link {% if request.resolver_match.url_name == 'configuracion' %}active{% endif %}">Configuración</a>
               <a href="{% url 'unidades:list' %}" class="nav-link {% if request.resolver_match.url_name == 'list' %}active{% endif %}">Unidades</a>
+              <a href="{% url 'core:usuarios' %}" class="nav-link {% if request.resolver_match.url_name == 'usuarios' or request.resolver_match.url_name == 'usuario_create' or request.resolver_match.url_name == 'usuario_edit' %}active{% endif %}">Usuarios</a>
               <a href="{% url 'conserjeria:consola' %}" class="nav-link {% if request.resolver_match.url_name == 'consola' %}active{% endif %}">Consola</a>
               <a href="{% url 'conserjeria:visita_form' %}" class="nav-link {% if request.resolver_match.url_name == 'visita_form' %}active{% endif %}">Registrar visita</a>
             {% elif request.membresia_activa.rol == 'CONSERJE' %}

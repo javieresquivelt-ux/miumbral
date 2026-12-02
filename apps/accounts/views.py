@@ -1,12 +1,21 @@
-"""Vistas de autenticación y selector de comunidad (multi-tenant)."""
+"""Vistas de autenticación, selector de comunidad y gestión de membresías."""
 
-from django.contrib.auth import login, logout
+from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, render
-from django.urls import NoReverseMatch, reverse
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import NoReverseMatch, reverse, reverse_lazy
+from django.views import View
+from django.views.generic import ListView
+from django.views.generic.edit import UpdateView
 
-from .forms import LoginForm
+from apps.core.mixins import RoleRequiredMixin
+from apps.core.services import registrar_audit_log
+
+from .forms import LoginForm, MembresiaRolForm, UsuarioMembresiaForm
 from .models import MembresiaCondominio
+
+User = get_user_model()
 
 # Redirección según rol (las vistas destino se crean en hitos posteriores;
 # si la URL aún no existe, se cae de forma segura a "/").
@@ -81,3 +90,113 @@ def select_condominio(request):
             _asignar_condominio(request, membresia)
             return redirect(url_por_rol(membresia.rol))
     return render(request, "accounts/select_condominio.html", {"membresias": membresias})
+
+
+# --- Gestión de usuarios y roles (solo ADMIN) --------------------------------
+
+class AdminSoloMixin(LoginRequiredMixin, RoleRequiredMixin):
+    roles_permitidos = ["ADMIN"]
+
+
+class UsuariosListView(AdminSoloMixin, ListView):
+    model = MembresiaCondominio
+    template_name = "admin_edificio/usuarios_list.html"
+    context_object_name = "membresias"
+
+    def get_queryset(self):
+        return (
+            MembresiaCondominio.objects.filter(condominio=self.request.condominio_activo)
+            .select_related("user")
+            .order_by("user__username")
+        )
+
+
+class UsuarioCreateView(AdminSoloMixin, View):
+    template_name = "admin_edificio/usuario_form.html"
+
+    def get(self, request):
+        form = UsuarioMembresiaForm()
+        return render(request, self.template_name, {"form": form, "creando": True})
+
+    def post(self, request):
+        form = UsuarioMembresiaForm(request.POST)
+        if form.is_valid():
+            condominio = request.condominio_activo
+            username = form.cleaned_data["username"].strip()
+            email = form.cleaned_data["email"].strip()
+
+            user = User.objects.filter(username=username).first()
+            if user is None and email:
+                user = User.objects.filter(email=email).first()
+
+            if user is not None:
+                if MembresiaCondominio.objects.filter(user=user, condominio=condominio).exists():
+                    form.add_error("username", "Este usuario ya tiene una membresía en este condominio.")
+                    return render(request, self.template_name, {"form": form, "creando": True})
+            else:
+                if not form.cleaned_data["password"]:
+                    form.add_error("password", "La contraseña es obligatoria para crear un usuario nuevo.")
+                    return render(request, self.template_name, {"form": form, "creando": True})
+                user = User.objects.create_user(
+                    username=username,
+                    password=form.cleaned_data["password"],
+                    email=email,
+                    first_name=form.cleaned_data["first_name"],
+                    last_name=form.cleaned_data["last_name"],
+                )
+
+            membresia = MembresiaCondominio.objects.create(
+                user=user,
+                condominio=condominio,
+                rol=form.cleaned_data["rol"],
+                activo=True,
+            )
+            registrar_audit_log(
+                condominio,
+                request.user,
+                "USUARIO_MEMBRESIA_CREADA",
+                f"Usuario {user.username} rol {membresia.get_rol_display()}",
+            )
+            return redirect("core:usuarios")
+        return render(request, self.template_name, {"form": form, "creando": True})
+
+
+class UsuarioUpdateView(AdminSoloMixin, UpdateView):
+    model = MembresiaCondominio
+    form_class = MembresiaRolForm
+    template_name = "admin_edificio/usuario_form.html"
+    success_url = reverse_lazy("core:usuarios")
+
+    def get_object(self, queryset=None):
+        obj = get_object_or_404(
+            MembresiaCondominio,
+            pk=self.kwargs["pk"],
+            condominio=self.request.condominio_activo,
+        )
+        self._rol_original = obj.rol
+        return obj
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["creando"] = False
+        context["membresia"] = self.object
+        return context
+
+    def form_valid(self, form):
+        es_propio = form.instance.user_id == self.request.user.id
+        if es_propio and self._rol_original == MembresiaCondominio.Rol.ADMIN:
+            quita_admin = form.cleaned_data.get("rol") != MembresiaCondominio.Rol.ADMIN
+            se_desactiva = not form.cleaned_data.get("activo")
+            if quita_admin or se_desactiva:
+                form.add_error(None, "No puedes quitarte tu propio rol ADMIN ni desactivarte a ti mismo.")
+                return self.form_invalid(form)
+
+        self.object = form.save()
+        registrar_audit_log(
+            self.request.condominio_activo,
+            self.request.user,
+            "MEMBRESIA_ACTUALIZADA",
+            f"Membresía {self.object.pk} usuario {self.object.user.username} "
+            f"rol {self.object.get_rol_display()} activo {self.object.activo}",
+        )
+        return redirect(self.get_success_url())
