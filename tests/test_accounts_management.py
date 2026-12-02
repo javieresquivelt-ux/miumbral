@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from apps.accounts.models import MembresiaCondominio
 from apps.core.models import Condominio
+from apps.units.models import Residente, Torre, Unidad
 
 User = get_user_model()
 
@@ -24,6 +25,11 @@ class AccountsManagementTests(TestCase):
         self.m_admin_b = MembresiaCondominio.objects.create(user=self.admin_b, condominio=self.c2, rol="ADMIN")
         self.m_conserje_a = MembresiaCondominio.objects.create(user=self.conserje_a, condominio=self.c1, rol="CONSERJE")
         self.m_residente_a = MembresiaCondominio.objects.create(user=self.residente_a, condominio=self.c1, rol="RESIDENTE")
+
+        torre_a = Torre.objects.create(condominio=self.c1, nombre="TORRE1")
+        torre_b = Torre.objects.create(condominio=self.c2, nombre="TORRE2")
+        self.unidad_a = Unidad.objects.create(torre=torre_a, numero="102")
+        self.unidad_b = Unidad.objects.create(torre=torre_b, numero="202")
 
     def _login(self, user, condominio):
         self.client.login(username=user.username, password="pass12345")
@@ -159,3 +165,56 @@ class AccountsManagementTests(TestCase):
         self.assertIn("conserjeA", content)
         self.assertNotIn("adminB", content)
         self.assertNotIn("adminA", content)
+
+    def test_crear_residente_vincular_unidad(self):
+        self._login(self.admin_a, self.c1)
+        residente = Residente.objects.create(
+            unidad=self.unidad_a, nombre_completo="Elizabeth Galaz", telefono_principal="9"
+        )
+        response = self.client.post(
+            reverse("core:usuario_create"),
+            {
+                "username": "nuevo_res",
+                "password": "clave12345",
+                "rol": "RESIDENTE",
+                "residente_vincular": residente.id,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        nuevo = User.objects.get(username="nuevo_res")
+        residente.refresh_from_db()
+        self.assertEqual(residente.user, nuevo)
+
+        listado = self.client.get(reverse("core:usuarios"))
+        self.assertIn("TORRE1 - 102", listado.content.decode())
+
+    def test_editar_vincular_residente_sin_cuenta(self):
+        self._login(self.admin_a, self.c1)
+        residente = Residente.objects.create(
+            unidad=self.unidad_a, nombre_completo="Elizabeth Galaz", telefono_principal="9"
+        )
+        response = self.client.post(
+            reverse("core:usuario_edit", args=[self.m_residente_a.id]),
+            {"rol": "RESIDENTE", "activo": "on", "residente_vincular": residente.id},
+        )
+        self.assertEqual(response.status_code, 302)
+        residente.refresh_from_db()
+        self.assertEqual(residente.user, self.residente_a)
+
+    def test_residente_vincular_aislamiento(self):
+        self._login(self.admin_a, self.c1)
+        Residente.objects.create(
+            unidad=self.unidad_a, nombre_completo="Sin Cuenta C1", telefono_principal="9"
+        )
+        Residente.objects.create(
+            unidad=self.unidad_b, nombre_completo="Sin Cuenta C2", telefono_principal="9"
+        )
+        Residente.objects.create(
+            unidad=self.unidad_a, nombre_completo="Ya Vinculado", telefono_principal="9",
+            user=self.residente_a,
+        )
+        response = self.client.get(reverse("core:usuario_create"))
+        content = response.content.decode()
+        self.assertIn("Sin Cuenta C1", content)
+        self.assertNotIn("Sin Cuenta C2", content)
+        self.assertNotIn("Ya Vinculado", content)

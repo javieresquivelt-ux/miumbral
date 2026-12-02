@@ -57,6 +57,7 @@
         <th class="px-4 py-3 font-semibold">Usuario</th>
         <th class="px-4 py-3 font-semibold">Correo</th>
         <th class="px-4 py-3 font-semibold">Rol</th>
+        <th class="px-4 py-3 font-semibold">Unidad</th>
         <th class="px-4 py-3 font-semibold">Estado</th>
         <th class="px-4 py-3"></th>
       </tr>
@@ -74,6 +75,19 @@
           <td class="px-4 py-3">
             <span class="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">{{ membresia.get_rol_display }}</span>
           </td>
+          <td class="px-4 py-3 text-slate-500 dark:text-slate-400">
+            {% if membresia.rol == 'RESIDENTE' %}
+              {% if membresia.user.residentes_condominio %}
+                {% for r in membresia.user.residentes_condominio %}
+                  <span class="block text-xs">{{ r.unidad.torre.nombre }} - {{ r.unidad.numero }}</span>
+                {% endfor %}
+              {% else %}
+                <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">Sin unidad</span>
+              {% endif %}
+            {% else %}
+              —
+            {% endif %}
+          </td>
           <td class="px-4 py-3">
             {% if membresia.activo %}
               <span class="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Activo</span>
@@ -86,7 +100,7 @@
           </td>
         </tr>
       {% empty %}
-        <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Sin membresías en este condominio.</td></tr>
+        <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Sin membresías en este condominio.</td></tr>
       {% endfor %}
     </tbody>
   </table>

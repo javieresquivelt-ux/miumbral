@@ -23,25 +23,57 @@
     </div>
   {% endif %}
 
-  <form method="post" class="space-y-5">
+  <form method="post" class="space-y-5" autocomplete="off">
     {% csrf_token %}
     {% for field in form %}
-      <div class="{% if field.errors %}field-error{% endif %}">
-        {% if field.field.widget.input_type == 'checkbox' %}
-          <label class="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300">
-            {{ field }} {{ field.label }}
-          </label>
-        {% else %}
-          <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">{{ field.label }}</label>
-          {{ field }}
-        {% endif %}
-        {% if field.help_text %}<p class="mt-1 text-xs text-slate-400 dark:text-slate-500">{{ field.help_text }}</p>{% endif %}
-        {% include "includes/field_errors.html" %}
-      </div>
+      {% if field.name != 'residente_vincular' %}
+        <div class="{% if field.errors %}field-error{% endif %}">
+          {% if field.field.widget.input_type == 'checkbox' %}
+            <label class="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300">
+              {{ field }} {{ field.label }}
+            </label>
+          {% else %}
+            <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">{{ field.label }}</label>
+            {{ field }}
+          {% endif %}
+          {% if field.help_text %}<p class="mt-1 text-xs text-slate-400 dark:text-slate-500">{{ field.help_text }}</p>{% endif %}
+          {% include "includes/field_errors.html" %}
+        </div>
+      {% endif %}
     {% endfor %}
+
+    {% if form.residente_vincular %}
+      <div id="residente-vincular-block" class="hidden {% if form.residente_vincular.errors %}field-error{% endif %}">
+        <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">{{ form.residente_vincular.label }}</label>
+        {{ form.residente_vincular }}
+        {% include "includes/field_errors.html" with field=form.residente_vincular %}
+      </div>
+    {% endif %}
+
     <button type="submit" class="rounded-xl bg-gradient-to-r from-sky-500 to-emerald-500 px-4 py-2.5 font-semibold text-white shadow-sm hover:from-sky-600 hover:to-emerald-600">
       {% if creando %}Crear / Vincular{% else %}Guardar cambios{% endif %}
     </button>
   </form>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var rolSelect = document.getElementById('id_rol');
+  var block = document.getElementById('residente-vincular-block');
+  if (!rolSelect || !block) return;
+
+  function update() {
+    if (rolSelect.value === 'RESIDENTE') {
+      block.classList.remove('hidden');
+    } else {
+      block.classList.add('hidden');
+    }
+  }
+
+  rolSelect.addEventListener('change', update);
+  update();
+})();
+</script>
 {% endblock %}
