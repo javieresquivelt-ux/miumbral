@@ -1,6 +1,8 @@
 """Tests del flujo de visitas en conserjería (registro, RUT, pre-autorización,
 validación cruzada y aislamiento/RBAC)."""
 
+from datetime import timedelta
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -140,3 +142,61 @@ class VisitaFlowTests(TestCase):
         self._login(self.residente_user, self.c1)
         response = self.client.get(reverse("unidades:list"))
         self.assertEqual(response.status_code, 403)
+
+    def test_preautorizaciones_endpoint_filtra_vigentes(self):
+        self._login(self.conserje, self.c1)
+        hoy = timezone.localdate()
+        PreAutorizacion.objects.create(
+            unidad=self.unidad_a, creado_por=self.residente_user,
+            rut_visitante="12.345.678-5", nombre_visitante="María González",
+            fecha_programada=hoy, utilizada=False,
+        )
+        PreAutorizacion.objects.create(
+            unidad=self.unidad_a, creado_por=self.residente_user,
+            rut_visitante="11.111.111-1", nombre_visitante="Usada",
+            fecha_programada=hoy, utilizada=True,
+        )
+        PreAutorizacion.objects.create(
+            unidad=self.unidad_a, creado_por=self.residente_user,
+            rut_visitante="12.345.678-5", nombre_visitante="Futura",
+            fecha_programada=hoy + timedelta(days=1), utilizada=False,
+        )
+        PreAutorizacion.objects.create(
+            unidad=self.unidad_b, creado_por=self.residente_user,
+            rut_visitante="12.345.678-5", nombre_visitante="Otro Condominio",
+            fecha_programada=hoy, utilizada=False,
+        )
+        response = self.client.get(reverse("conserjeria:residentes_unidad", args=[self.unidad_a.id]))
+        data = response.json()
+        pre = data["pre_autorizaciones"]
+        self.assertEqual(len(pre), 1)
+        self.assertEqual(pre[0]["nombre_visitante"], "María González")
+
+    def test_preautorizacion_lookup_rut_normaliza(self):
+        self._login(self.conserje, self.c1)
+        PreAutorizacion.objects.create(
+            unidad=self.unidad_a, creado_por=self.residente_user,
+            rut_visitante="12.345.678-5", nombre_visitante="María González",
+            fecha_programada=timezone.localdate(), utilizada=False,
+        )
+        response = self.client.get(
+            reverse("conserjeria:preautorizacion_lookup", args=[self.unidad_a.id]),
+            {"rut": "123456785"},
+        )
+        data = response.json()
+        self.assertTrue(data["encontrada"])
+        self.assertEqual(data["rut_visitante"], "12.345.678-5")
+
+        sin_match = self.client.get(
+            reverse("conserjeria:preautorizacion_lookup", args=[self.unidad_a.id]),
+            {"rut": "11.111.111-1"},
+        )
+        self.assertFalse(sin_match.json()["encontrada"])
+
+    def test_preautorizacion_lookup_anti_idor(self):
+        self._login(self.conserje_b, self.c2)
+        response = self.client.get(
+            reverse("conserjeria:preautorizacion_lookup", args=[self.unidad_a.id]),
+            {"rut": "12.345.678-5"},
+        )
+        self.assertEqual(response.status_code, 404)

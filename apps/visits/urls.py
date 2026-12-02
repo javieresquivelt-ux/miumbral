@@ -14,4 +14,9 @@ urlpatterns = [
         views.ResidentesUnidadView.as_view(),
         name="residentes_unidad",
     ),
+    path(
+        "api/unidad/<int:unidad_id>/preautorizacion/",
+        views.PreautorizacionLookupView.as_view(),
+        name="preautorizacion_lookup",
+    ),
 ]

@@ -19,6 +19,7 @@ from apps.units.models import Residente, Unidad
 
 from .forms import VisitaForm
 from .models import PreAutorizacion, Visita
+from .services import preautorizacion_vigente
 
 
 class ConserjeMixin(LoginRequiredMixin, RoleRequiredMixin):
@@ -101,30 +102,22 @@ class VisitaFormView(ConserjeMixin, CreateView):
         return redirect(self.get_success_url())
 
     def _detectar_preautorizacion(self, data):
-        unidad = data.get("unidad")
-        rut = data.get("rut_documento")
-        if not unidad or not rut:
-            return None
-        hoy = timezone.localdate()
-        return (
-            PreAutorizacion.objects.filter(
-                unidad=unidad,
-                rut_visitante=rut,
-                fecha_programada=hoy,
-                utilizada=False,
-            )
-            .first()
-        )
+        return preautorizacion_vigente(data.get("unidad"), data.get("rut_documento"))
 
 
 class ResidentesUnidadView(ConserjeMixin, View):
-    """Devuelve residentes y teléfonos de una unidad para validación cruzada."""
+    """Devuelve residentes, teléfonos y pre-autorizaciones vigentes de una unidad."""
 
     def get(self, request, unidad_id):
         unidad = get_object_or_404(
             Unidad, pk=unidad_id, torre__condominio=request.condominio_activo
         )
         residentes = Residente.objects.filter(unidad=unidad, activo=True)
+        pre_autorizaciones = PreAutorizacion.objects.filter(
+            unidad=unidad,
+            fecha_programada=timezone.localdate(),
+            utilizada=False,
+        ).order_by("created_at")
         data = {
             "unidad": {
                 "id": unidad.id,
@@ -140,5 +133,34 @@ class ResidentesUnidadView(ConserjeMixin, View):
                 }
                 for r in residentes
             ],
+            "pre_autorizaciones": [
+                {
+                    "id": p.id,
+                    "rut_visitante": p.rut_visitante,
+                    "nombre_visitante": p.nombre_visitante,
+                }
+                for p in pre_autorizaciones
+            ],
         }
         return JsonResponse(data)
+
+
+class PreautorizacionLookupView(ConserjeMixin, View):
+    """Verifica en vivo si existe una pre-autorización vigente para unidad + RUT hoy."""
+
+    def get(self, request, unidad_id):
+        unidad = get_object_or_404(
+            Unidad, pk=unidad_id, torre__condominio=request.condominio_activo
+        )
+        rut = (request.GET.get("rut") or "").strip()
+        pre_autorizacion = preautorizacion_vigente(unidad, rut)
+        if pre_autorizacion is None:
+            return JsonResponse({"encontrada": False})
+        return JsonResponse(
+            {
+                "encontrada": True,
+                "id": pre_autorizacion.id,
+                "rut_visitante": pre_autorizacion.rut_visitante,
+                "nombre_visitante": pre_autorizacion.nombre_visitante,
+            }
+        )

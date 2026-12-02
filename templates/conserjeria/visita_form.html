@@ -16,7 +16,7 @@
       <h1 class="mb-1 text-xl font-bold text-slate-900 dark:text-white">Registro de visita</h1>
       <p class="mb-6 text-sm text-slate-500 dark:text-slate-400">Atajos: F2 nueva · F3 técnica · Esc cerrar</p>
 
-      <form method="post" class="grid gap-4 sm:grid-cols-2">
+      <form method="post" class="grid gap-4 sm:grid-cols-2" autocomplete="off">
         {% csrf_token %}
 
         {% if form.errors %}
@@ -25,6 +25,11 @@
             <p>Revisa los campos marcados en rojo antes de continuar.</p>
           </div>
         {% endif %}
+
+        <div id="preautorizacion-banner" class="hidden sm:col-span-2 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-300">
+          <svg class="h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd"/></svg>
+          <span id="preautorizacion-banner-text">Pre-autorizado para hoy</span>
+        </div>
 
         {% for field in form %}
           <div class="{% if field.errors %}field-error{% endif %} {% if field.name == 'unidad' or field.name == 'nombre_visitante' %}sm:col-span-2{% endif %}">
@@ -51,6 +56,12 @@
         Residentes de la unidad
       </h2>
       <ul id="residentes-lista" class="space-y-2 text-sm"></ul>
+
+      <h2 class="mb-2 mt-5 flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
+        <svg class="h-4 w-4 text-sky-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd"/></svg>
+        Pre-autorizaciones de hoy
+      </h2>
+      <ul id="preautorizaciones-lista" class="space-y-2 text-sm"></ul>
     </div>
   </div>
 </div>
@@ -60,8 +71,40 @@
 <script>
 (function () {
   var select = document.getElementById('id_unidad');
+  var rutInput = document.getElementById('id_rut_documento');
+  var nombreInput = document.getElementById('id_nombre_visitante');
+  var estadoSelect = document.getElementById('id_estado_autorizacion');
+  var tipoDocSelect = document.getElementById('id_tipo_documento');
   var info = document.getElementById('residentes-info');
   var lista = document.getElementById('residentes-lista');
+  var preLista = document.getElementById('preautorizaciones-lista');
+  var banner = document.getElementById('preautorizacion-banner');
+  var bannerText = document.getElementById('preautorizacion-banner-text');
+
+  function mostrarBanner(show, nombre) {
+    if (!banner) return;
+    if (show) {
+      bannerText.textContent = 'Pre-autorizado para hoy' + (nombre ? ': ' + nombre : '');
+      banner.classList.remove('hidden');
+    } else {
+      banner.classList.add('hidden');
+    }
+  }
+
+  function setEstadoPreautorizado(force) {
+    if (!estadoSelect) return;
+    var valor = estadoSelect.value;
+    if (force || !valor || valor === 'PENDIENTE') {
+      estadoSelect.value = 'PRE_AUTORIZADO';
+    }
+  }
+
+  function autofill(pre) {
+    if (rutInput) rutInput.value = pre.rut_visitante;
+    if (nombreInput) nombreInput.value = pre.nombre_visitante;
+    setEstadoPreautorizado(true);
+    mostrarBanner(true, pre.nombre_visitante);
+  }
 
   function cargar() {
     var id = select && select.value;
@@ -78,13 +121,62 @@
             (res.telefono_secundario ? ' / ' + res.telefono_secundario : '') + '</span>';
           lista.appendChild(li);
         });
+
+        preLista.innerHTML = '';
+        if (!(d.pre_autorizaciones || []).length) {
+          var vacio = document.createElement('li');
+          vacio.className = 'text-slate-400';
+          vacio.textContent = 'Sin pre-autorizaciones para hoy';
+          preLista.appendChild(vacio);
+        } else {
+          d.pre_autorizaciones.forEach(function (pre) {
+            var li = document.createElement('li');
+            li.className = 'rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900 dark:bg-emerald-900/20';
+            li.innerHTML = '<span class="block font-medium text-emerald-800 dark:text-emerald-200">' + pre.nombre_visitante + '</span>' +
+              '<span class="text-xs text-emerald-700 dark:text-emerald-300">' + pre.rut_visitante + '</span>';
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'mt-2 rounded-lg bg-emerald-500 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-600';
+            btn.textContent = 'Usar';
+            btn.addEventListener('click', function () { autofill(pre); });
+            li.appendChild(btn);
+            preLista.appendChild(li);
+          });
+        }
         info.classList.remove('hidden');
       });
+  }
+
+  var debounceTimer = null;
+  function validarRut() {
+    if (tipoDocSelect && tipoDocSelect.value !== 'RUT') { mostrarBanner(false); return; }
+    var unidadId = select && select.value;
+    var rut = rutInput && rutInput.value.trim();
+    if (!unidadId || !rut) { mostrarBanner(false); return; }
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(function () {
+      fetch('/conserjeria/api/unidad/' + unidadId + '/preautorizacion/?rut=' + encodeURIComponent(rut))
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d.encontrada) {
+            if (nombreInput && !nombreInput.value) nombreInput.value = d.nombre_visitante;
+            setEstadoPreautorizado(false);
+            mostrarBanner(true, d.nombre_visitante);
+          } else {
+            mostrarBanner(false);
+          }
+        })
+        .catch(function () { mostrarBanner(false); });
+    }, 300);
   }
 
   if (select) {
     select.addEventListener('change', cargar);
     cargar();
+  }
+  if (rutInput) {
+    rutInput.addEventListener('input', validarRut);
+    rutInput.addEventListener('blur', validarRut);
   }
 })();
 </script>
