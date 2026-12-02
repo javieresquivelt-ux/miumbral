@@ -153,3 +153,28 @@ class ResidenteDeleteView(AdminCondominioMixin, DeleteView):
     template_name = "units/object_confirm_delete.html"
     success_url = reverse_lazy("unidades:list")
     tenant_lookup = "unidad__torre__condominio"
+
+    def form_valid(self, form):
+        user = self.object.user
+        condominio = self.request.condominio_activo
+        response = super().form_valid(form)
+
+        if user is not None:
+            quedan_otros = Residente.objects.filter(
+                user=user, unidad__torre__condominio=condominio, activo=True
+            ).exists()
+            if not quedan_otros:
+                actualizados = MembresiaCondominio.objects.filter(
+                    user=user,
+                    condominio=condominio,
+                    rol=MembresiaCondominio.Rol.RESIDENTE,
+                    activo=True,
+                ).update(activo=False)
+                if actualizados:
+                    registrar_audit_log(
+                        condominio,
+                        self.request.user,
+                        "MEMBRESIA_DESACTIVADA",
+                        f"Usuario {user.username} sin departamentos activos en el condominio",
+                    )
+        return response

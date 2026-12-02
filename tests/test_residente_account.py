@@ -99,3 +99,36 @@ class ResidentePortalAccountTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(Residente.objects.filter(nombre_completo="Juan Pérez").exists())
         self.assertFalse(User.objects.filter(username="portal.juan").exists())
+
+    def test_eliminar_unico_residente_desactiva_membresia(self):
+        usuario = User.objects.create_user(username="res.portal", password="x")
+        MembresiaCondominio.objects.create(user=usuario, condominio=self.c1, rol="RESIDENTE", activo=True)
+        residente = Residente.objects.create(
+            unidad=self.unidad,
+            user=usuario,
+            nombre_completo="Ana Fuentes",
+            telefono_principal="912345678",
+        )
+        self._login()
+        response = self.client.post(reverse("unidades:residente_delete", args=[residente.id]))
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Residente.objects.filter(pk=residente.id).exists())
+        membresia = MembresiaCondominio.objects.get(user=usuario, condominio=self.c1)
+        self.assertFalse(membresia.activo)
+        self.assertTrue(User.objects.filter(pk=usuario.id).exists())
+
+    def test_eliminar_residente_con_otro_departamento_mantiene_membresia(self):
+        usuario = User.objects.create_user(username="res.portal2", password="x")
+        MembresiaCondominio.objects.create(user=usuario, condominio=self.c1, rol="RESIDENTE", activo=True)
+        unidad2 = Unidad.objects.create(torre=self.unidad.torre, numero="403")
+        r1 = Residente.objects.create(
+            unidad=self.unidad, user=usuario, nombre_completo="Ana Fuentes", telefono_principal="9"
+        )
+        Residente.objects.create(
+            unidad=unidad2, user=usuario, nombre_completo="Ana Fuentes", telefono_principal="9"
+        )
+        self._login()
+        response = self.client.post(reverse("unidades:residente_delete", args=[r1.id]))
+        self.assertEqual(response.status_code, 302)
+        membresia = MembresiaCondominio.objects.get(user=usuario, condominio=self.c1)
+        self.assertTrue(membresia.activo)

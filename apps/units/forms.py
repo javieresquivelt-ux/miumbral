@@ -67,13 +67,19 @@ class ResidenteForm(forms.ModelForm):
                 torre__condominio=condominio
             ).select_related("torre")
             self.fields["user"].queryset = self._usuarios_residentes(condominio)
+            # Oculta el selector si no quedan cuentas RESIDENTE libres (y no es edición vinculada).
+            if not self.fields["user"].queryset.exists() and not (
+                self.instance and self.instance.user_id
+            ):
+                del self.fields["user"]
 
-        self.fields["user"].required = False
-        self.fields["user"].label = "Cuenta de acceso (Portal Residente)"
-        self.fields["user"].help_text = (
-            "Opcional: cuenta que podrá ver las visitas de este departamento en el Portal Residente."
-        )
-        self.fields["user"].empty_label = "Sin cuenta (solo teléfono para conserjería)"
+        if "user" in self.fields:
+            self.fields["user"].required = False
+            self.fields["user"].label = "Cuenta de acceso (Portal Residente)"
+            self.fields["user"].help_text = (
+                "Opcional: cuenta que podrá ver las visitas de este departamento en el Portal Residente."
+            )
+            self.fields["user"].empty_label = "Sin cuenta (solo teléfono para conserjería)"
 
         # Alta opcional de cuenta de acceso al Portal (solo si no hay user vinculado).
         if self.instance.user_id is None:

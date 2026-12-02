@@ -184,6 +184,8 @@ class ResidenteFormIsolationTests(TestCase):
         self.assertIsNone(form.fields["user"].initial)
 
     def test_usuario_asignado_excluido_en_nuevo_residente(self):
+        otro = User.objects.create_user(username="resLibre", password="x")
+        MembresiaCondominio.objects.create(user=otro, condominio=self.c1, rol="RESIDENTE")
         Residente.objects.create(
             unidad=self.unidad_a,
             user=self.residente_a,
@@ -193,6 +195,21 @@ class ResidenteFormIsolationTests(TestCase):
         form = ResidenteForm(condominio=self.c1)
         ids = set(form.fields["user"].queryset.values_list("id", flat=True))
         self.assertNotIn(self.residente_a.id, ids)
+        self.assertIn(otro.id, ids)
+
+    def test_user_field_visible_con_cuentas_libres(self):
+        form = ResidenteForm(condominio=self.c1)
+        self.assertIn("user", form.fields)
+
+    def test_user_field_oculto_sin_cuentas_libres(self):
+        Residente.objects.create(
+            unidad=self.unidad_a,
+            user=self.residente_a,
+            nombre_completo="Juan Pérez",
+            telefono_principal="912345678",
+        )
+        form = ResidenteForm(condominio=self.c1)
+        self.assertNotIn("user", form.fields)
 
     def test_edicion_de_residente_asignado_conserva_su_usuario(self):
         residente = Residente.objects.create(
