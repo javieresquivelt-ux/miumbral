@@ -262,3 +262,13 @@
     5. Añadir tests en `tests/test_accounts_management.py` validando vinculación desde creación/edición en Usuarios y aislamiento multi-comunidad del selector.
   - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%.
   - **Commit:** `feat(accounts): allow linking resident unit from user management and show unit column`
+
+- [x] **7.16 Detección en Vivo de Pre-Autorizaciones en Conserjería**
+  - **Archivos:** `apps/visits/services.py`, `apps/visits/views.py`, `apps/visits/urls.py`, `templates/conserjeria/visita_form.html`, `tests/test_visits_flow.py`
+  - **Detalle:**
+    1. **Helper compartido (`apps/visits/services.py`):** Extraer `preautorizacion_vigente(unidad, rut)` normalizando con `formatear_rut(rut)` y filtrando `fecha_programada=timezone.localdate(), utilizada=False`, reutilizado tanto en `VisitaFormView.form_valid` como en el lookup en vivo.
+    2. **Endpoints con aislamiento anti-IDOR:** Extender `ResidentesUnidadView` con la clave `pre_autorizaciones` (vigentes de hoy para la unidad) y añadir endpoint server-side `GET /conserjeria/api/unidad/<id>/preautorizacion/?rut=<rut>` usando `get_object_or_404(Unidad, pk=..., torre__condominio=request.condominio_activo)`.
+    3. **UX en `visita_form.html`:** Panel derecho muestra `Pre-autorizaciones de hoy` (o `"Sin pre-autorizaciones para hoy"`) con botón rápido que rellena RUT, Nombre, fija `PRE_AUTORIZADO` y muestra banner verde. En el input de RUT (debounce 300ms + blur), consulta el endpoint y muestra banner verde + autocompleta Nombre (si está vacío) + fija `PRE_AUTORIZADO` solo si el estado actual está vacío o en `PENDIENTE`.
+    4. **Tests (`tests/test_visits_flow.py`):** Listado de pre-autorizaciones de hoy, lookup por RUT (con normalización), exclusión de usadas/otras fechas, y 404 anti-IDOR entre condominios.
+  - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%.
+  - **Commit:** `feat(visits): add live pre-authorization detection and quick-fill in concierge form`
