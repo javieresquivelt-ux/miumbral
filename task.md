@@ -183,3 +183,13 @@
   - **Detalle:** `UnidadUpdateView`, `UnidadDeleteView` (`tenant_lookup = "torre__condominio"`) y `ResidenteUpdateView`, `ResidenteDeleteView` (`tenant_lookup = "unidad__torre__condominio"`) heredaban de `TenantQuerySetMixin` sin sobreescribir `tenant_lookup`.
   - **Criterio de aceptación:** Edición y eliminación de unidades/residentes sin `FieldError`; 47 tests OK.
   - **Commit:** `fix(units): set tenant_lookup on Unidad and Residente update/delete views`
+
+- [x] **7.8 Aislamiento y UX del campo Usuario en `ResidenteForm`**
+  - **Archivos:** `apps/units/forms.py`, `tests/test_tenant_isolation.py`
+  - **Detalle:**
+    1. **Aislamiento multi-comunidad (`rol=RESIDENTE`):** Filtrar `self.fields["user"].queryset` por `membresias__condominio=condominio`, `membresias__activo=True` y `membresias__rol=MembresiaCondominio.Rol.RESIDENTE` (con `.distinct()`). En edición, unir `User.objects.filter(pk=self.instance.user_id)` para no romper registros previos.
+    2. **Etiqueta y opción vacía legibles:** `label = "Cuenta de acceso (Portal Residente)"`, `help_text` claro y `empty_label = "Sin cuenta (solo teléfono para conserjería)"`.
+    3. **Preselección segura para carga ágil:** Al crear (`not self.instance.pk`), preseleccionar el candidato si existe **exactamente 1** usuario `RESIDENTE` en el condominio activo; si hay 0 o >1, dejar vacío por defecto.
+    4. **Test anti-IDOR:** Añadir `ResidenteFormIsolationTests` en `tests/test_tenant_isolation.py`.
+  - **Criterio de aceptación:** `python manage.py test` pasa al 100% y el selector solo lista cuentas `RESIDENTE` del condominio activo.
+  - **Commit:** `fix(units): isolate Residente user field by active condominio`
