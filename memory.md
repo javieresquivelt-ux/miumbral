@@ -18,6 +18,7 @@
 ### [Post-Cierre — UX — 2026-12-02]
 - **Raíz `/` funcional:** el placeholder "MiUmbral — en construcción" en `/` se reemplazó por `home_view` (redirige a `/login/`, selector de comunidad o dashboard según rol). Se expuso `url_por_rol` (antes `_url_por_rol`) para reutilizarla entre login, selector y home.
 - **Navegación por rol en `base.html`:** el layout no tenía menú, lo que impedía navegar entre módulos tras el login. Se añadió un navbar condicionado a `request.membresia_activa.rol`, con enlaces por rol, indicador de condominio/rol actual, "Cambiar comunidad" (si `request.user.membresias.count > 1`) y logout vía POST (LogoutView de Django 5 exige POST).
+- **Rediseño UI/UX (Hito 7.3):** sistema visual SaaS con identidad de marca (`logo-mark.svg` degradado `#0EA5E9→#10B981` como favicon y navbar, wordmark `Mi`+`Umbral`). Paleta Sky/Emerald/Slate, tarjetas `rounded-2xl` con sombra suave, navbar con estado activo vía `request.resolver_match.url_name` y botón rápido "+ Nueva visita (F2)" esmeralda. Login en split-screen (panel Slate con propuesta de valor + tarjeta de acceso) y selector de comunidad con tarjetas. Consola React con KPIs + iconos SVG + barra de progreso de ocupación, buscador con lupa, chips legibles de autorización, patente en `font-mono` y modal con `backdrop-blur`. Inputs unificados con focus ring Sky/Emerald en todos los forms (`INPUT_CLASSES`).
 
 ---
 

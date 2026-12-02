@@ -277,7 +277,10 @@ Todos los endpoints requieren sesión autenticada + `condominio_activo` válido.
      - Amarillo: `<= 30 min` restantes.
      - Rojo parpadeante (`animate-pulse`): tiempo excedido (`<= 0`).
    - `MaintenanceModal`: Formulario para crear/liberar bloqueos vía `POST/PATCH /api/v1/parking/blocks/`.
-3. **UX Keyboard-First y Tema Claro/Oscuro:**
+3. **UX Keyboard-First, Sistema Visual SaaS y Tema Claro/Oscuro:**
+   - **Identidad Visual y Logotipo:** Estética SaaS moderna alineada exactamente al logotipo oficial de **MiUmbral** (edificios + puerta/umbral + doble check): degradado **Azul Cian `#0EA5E9` → Verde Esmeralda `#10B981`** sobre **Azul Pizarra `#0F172A` / `#1E293B`** (en modo oscuro y panel izquierdo de login) o **`#F8FAFC`** (en modo claro), con tarjetas `rounded-2xl` y sombras suaves. El isotipo vectorial transparente vive en `static/img/logo-mark.svg` (acompañado del wordmark `Mi` + **`Umbral`** adaptativo a claro/oscuro) y el arte original en `static/img/logo-brand.jpg`.
+   - **Navegación y Consola:** Navbar con enlace activo resaltado, pill de comunidad/rol, botón rápido `+ Nueva Visita (F2)`, tarjetas KPI con iconos y barra de ocupación, chips legibles para estados de autorización (`Llamada OK`, `Pre-autorizado`, `Pendiente`) y placas de patente en fuente monoespaciada.
+   - **Login Split-Screen:** Pantalla de acceso moderna en 2 columnas (propuesta de valor + tarjeta de login).
    - Atajos globales: `F2`/`Alt+N` (Nueva visita), `F3`/`Alt+T` (Visita técnica), `F4`/`Alt+S` (Buscar salida), `Alt+P` (Ajustar estacionamientos), `Esc` (Cerrar modales).
    - Switch Sol/Luna en `base.html` usando clase `dark` en `<html>` persistida en `localStorage`.
 

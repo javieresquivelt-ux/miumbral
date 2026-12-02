@@ -140,3 +140,13 @@
   - **Archivos:** `templates/base.html`
   - **Detalle:** El layout base solo tenía el logo y el toggle de tema, dejando al usuario sin forma de navegar entre módulos. Se añadió un menú según `request.membresia_activa.rol` (ADMIN: Configuración/Unidades/Consola/Registrar visita; CONSERJE: Consola/Registrar visita; COMITE: Auditoría; RESIDENTE: Portal), además del condominio/rol actual, "Cambiar comunidad" (si hay más de una membresía) y "Salir" (POST a logout).
   - **Commit:** `feat(ui): add role-aware navigation menu to base layout`
+
+- [x] **7.3 Rediseño UI/UX Moderno (Sistema Visual SaaS, Logotipo Oficial, Login Split y Consola React)**
+  - **Archivos:** `static/img/logo-mark.svg`, `static/img/logo-brand.jpg`, `templates/base.html`, `templates/accounts/login.html`, `templates/accounts/select_condominio.html`, `templates/conserjeria/visita_form.html`, `templates/units/{unidades_list,residente_portal}.html`, `templates/comite/auditoria.html`, `templates/admin_edificio/configuracion.html`, `frontend/src/App.jsx`, `frontend/src/components/{ParkingStatsHeader,ActiveVisitsTable,CountdownBadge,MaintenanceModal}.jsx`
+  - **Detalle:**
+    1. **Identidad de Marca y Logo:** Usar el isotipo vectorial transparente `static/img/logo-mark.svg` (edificios + puerta + doble check en degradado `#0EA5E9 → #10B981`) + wordmark `Mi`**`Umbral`** adaptativo a claro/oscuro en `base.html` y `login.html` (y `logo-brand.jpg` como referencia/hero oscuro si aplica). Paleta **Sky `#0EA5E9` + Emerald `#10B981` + Slate `#0F172A`**, tarjetas `rounded-2xl` con sombras suaves y estados activos en el navbar.
+    2. **Login Split-Screen:** Rediseñar `login.html` en dos columnas estilo SaaS moderno (izquierda: marca, beneficios para condominios y Ley 21.442; derecha: tarjeta de acceso limpia con inputs con focus ring y CTA esmeralda).
+    3. **Consola React (`frontend/`):** Tarjetas KPI con iconos SVG, colores semánticos y barra de progreso de ocupación; botón `+ Nueva Visita (F2)` y `Ajustar mantención` estilizados; buscador prominente con icono de lupa; chips legibles para autorización (`Llamada OK`, `Pre-autorizado`, `Pendiente`); patente estilo placa (`font-mono`); botón `Salida` estilizado. Recompilar con `npm run build`.
+    4. **Consistencia en Mantenedores y Portales:** Aplicar el mismo sistema visual (cards, tablas, inputs y botones) a `visita_form.html`, `unidades_list.html`, `residente_portal.html`, `auditoria.html` y `configuracion.html`, manteniendo soporte Claro/Oscuro (`dark:`).
+  - **Criterio de aceptación:** `npm run build` OK, `python manage.py test` pasa al 100%, sin regresiones en atajos ni funcionalidad.
+  - **Commit:** `feat(ui): modernize SaaS design system, split login, logo slot and React console`
