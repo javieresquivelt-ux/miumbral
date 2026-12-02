@@ -251,3 +251,14 @@
     4. Añadir tests en `tests/test_accounts_management.py` validando búsqueda por usuario/correo, filtro por rol, filtro por estado y aislamiento multi-comunidad.
   - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%.
   - **Commit:** `feat(accounts): add search and role/status filters to user management list`
+
+- [x] **7.15 Vinculación explícita Residente ↔ Usuario desde Usuarios y columna Unidad**
+  - **Archivos:** `apps/accounts/forms.py`, `apps/accounts/views.py`, `templates/admin_edificio/{usuarios_list,usuario_form}.html`, `tests/test_accounts_management.py`
+  - **Detalle:**
+    1. En `UsuarioMembresiaForm` (creación) y `MembresiaRolForm` (edición), aceptar `condominio=None` y añadir campo opcional `residente_vincular` (`ModelChoiceField` de `Residente` del `condominio` activo con `user__isnull=True, activo=True`, más el residente actual si ya está vinculado en edición, `empty_label="Sin vincular por ahora"`).
+    2. En `UsuarioCreateView` y `UsuarioUpdateView`: si `rol == RESIDENTE` y se eligió `residente_vincular`, dentro de `transaction.atomic()` asignar `residente.user = user` y guardar (registrando en `AuditLog`). Si al editar cambia de rol dejando de ser `RESIDENTE` o desvincula, limpiar según corresponda sin borrar el perfil si no se pide.
+    3. En `templates/admin_edificio/usuario_form.html`: mostrar el campo `residente_vincular` dinámicamente solo cuando el `<select>` de `rol` tenga valor `RESIDENTE`.
+    4. En `UsuariosListView` y `templates/admin_edificio/usuarios_list.html`: precargar residentes activos del usuario en el condominio activo (`Prefetch`) y mostrar columna **Unidad** (`TORRE1 - 102`, badge ámbar `Sin unidad` para `RESIDENTE` sin asignar, o `—` para otros roles).
+    5. Añadir tests en `tests/test_accounts_management.py` validando vinculación desde creación/edición en Usuarios y aislamiento multi-comunidad del selector.
+  - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%.
+  - **Commit:** `feat(accounts): allow linking resident unit from user management and show unit column`
