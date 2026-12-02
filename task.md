@@ -1,6 +1,6 @@
 # Plan Maestro de Ejecución (`task.md`) — MiUmbral
 
-> Estado actual: **En Ejecución (Fase EJECUTAR de HARNESS) — Hito 1 completado**
+> Estado actual: **En Ejecución (Fase EJECUTAR de HARNESS) — Hito 2 completado (2.1, 2.2, 2.3a)**
 
 ---
 
@@ -26,19 +26,19 @@
 ---
 
 ## Hito 2: Núcleo Multi-Comunidad, Autenticación, RBAC y Seed Inicial
-- [ ] **2.1 Modelos `Condominio`, `AuditLog`, validador RUT Módulo 11 y tests unitarios**
+- [x] **2.1 Modelos `Condominio`, `AuditLog`, validador RUT Módulo 11 y tests unitarios**
   - **Archivos:** `apps/core/models.py`, `apps/core/migrations/0001_initial.py`, `apps/core/services.py`, `apps/core/validators.py`, `tests/test_rut_validator.py`
   - **Detalle:** Modelo `Condominio` (capacidad=10, retención=12 meses), `AuditLog` inmutable, `registrar_audit_log()`, `validar_rut_chileno` y `formatear_rut`.
   - **Criterio de aceptación:** `makemigrations` + `migrate` verificados; `python manage.py test tests.test_rut_validator` pasa.
   - **Commit:** `feat(core): add Condominio, AuditLog, RUT Mod-11 validator, migrations and unit tests`
 
-- [ ] **2.2 `User`, `MembresiaCondominio`, login único, selector de comunidad y `seed_demo_data` base**
+- [x] **2.2 `User`, `MembresiaCondominio`, login único, selector de comunidad y `seed_demo_data` base**
   - **Archivos:** `apps/accounts/{models,forms,views,urls}.py`, `apps/accounts/migrations/0001_initial.py`, `templates/accounts/{login,select_condominio}.html`, `apps/core/management/commands/seed_demo_data.py`
   - **Detalle:** Login en `/login/`. 1 membresía activa -> asigna `request.session['condominio_id']` y redirige según rol. >= 2 membresías -> selector de comunidad + cambio desde navbar. Versión inicial de `seed_demo_data` crea *Condominio Parque Gambino*, *Edificio Mirador Santiago* y usuarios de prueba para los 4 roles.
   - **Criterio de aceptación:** `python manage.py check` pasa sin errores; `makemigrations` + `migrate` verificados; `seed_demo_data` ejecuta idempotentemente y login redirige correctamente.
   - **Commit:** `feat(accounts): implement User, MembresiaCondominio, login, community selector and base seed`
 
-- [ ] **2.3a `CondominioContextMiddleware`, `TenantQuerySetMixin`, `RoleRequiredMixin` (Django) y test anti-IDOR**
+- [x] **2.3a `CondominioContextMiddleware`, `TenantQuerySetMixin`, `RoleRequiredMixin` (Django) y test anti-IDOR**
   - **Archivos:** `apps/core/middleware.py`, `apps/core/mixins.py`, `tests/test_tenant_isolation.py`
   - **Detalle:** Inyección de `request.condominio_activo` y `request.membresia_activa`, filtrado obligatorio por condominio en CBVs y control de roles (`ADMIN`, `CONSERJE`, `COMITE`, `RESIDENTE`). En esta tarea el test valida el mecanismo de forma unitaria (`filter` por condominio y `403` sin membresía); la validación end-to-end anti-IDOR sobre vistas/API se consolida en 4.2 y 6.1.
   - **Criterio de aceptación:** `python manage.py test tests.test_tenant_isolation` verifica bloqueo (`403`/aislamiento) entre condominios.

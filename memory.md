@@ -18,7 +18,11 @@
 ---
 
 ## 2. Medidas de Seguridad Implementadas
-*(Se registrarán conforme se implementen en los Hitoss 2–6)*
+
+### [Hito 2 — 2026-12-02]
+- **Aislamiento multi-comunidad (anti-IDOR):** `CondominioContextMiddleware` inyecta `request.condominio_activo`/`membresia_activa` validando la membresía activa en sesión; `TenantQuerySetMixin` fuerza `.filter(condominio=...)` (o `.none()` sin contexto); `RoleRequiredMixin` bloquea con `403` roles no permitidos. Cubierto por 10 tests unitarios en `tests/test_tenant_isolation.py`.
+- **`AuditLog` inmutable:** `save()` y `delete()` lanzan `ValueError` si se intenta modificar/eliminar un evento existente (trazabilidad Ley 21.442).
+- **Autenticación con RBAC:** login único en `/login/` con asignación de `condominio_id` en sesión y selector de comunidad para multi-membresía.
 
 ---
 
@@ -27,6 +31,10 @@
 ### [Hito 1 — 2026-12-02]
 - **`python manage.py check` falla en 1.2 con `AUTH_USER_MODEL` (esperado):** Al configurar `AUTH_USER_MODEL = 'accounts.User'` antes de definir el modelo (Hito 2), `django.setup()` lanza `ImproperlyConfigured` durante el autodiscover de admin. Es el comportamiento previsto por el plan (criterio 1.2 difiere `check` al cierre de 2.2); se verificó que el scaffolding compila sin errores de sintaxis (`python -m compileall config apps` OK).
 - **Tailwind en desarrollo vía CDN:** `base.html` usa el CDN de Tailwind con `darkMode: 'class'` como soporte temporal; se reemplazará por CSS compilado en `static/css/tailwind.css` en el Hito 5/producción (evita dependencia de red y mejora rendimiento).
+
+### [Hito 2 — 2026-12-02]
+- **Secuencia de migraciones `core`/`accounts`:** `AuditLog.usuario` (FK a `settings.AUTH_USER_MODEL`) impide ejecutar `makemigrations`/`migrate` de `core` antes de definir `accounts.User`; cualquier comando de `manage.py` fallaba con `ImproperlyConfigured`. Resolución: generar las migraciones de ambas apps juntas (`makemigrations core accounts`). Django dividió `accounts` en `0001_initial` + `0002_initial` por la dependencia circular con `core.Condominio` (comportamiento normal).
+- **PostgreSQL local en puerto alternativo:** el puerto `5432` del host ya estaba ocupado por otro contenedor (`fobandor_postgres`). Se mapeó `db` al host en `5434:5432` y se fijó `POSTGRES_HOST=localhost` / `POSTGRES_PORT=5434` en `.env` local para poder ejecutar `manage.py` fuera de Docker.
 
 ---
 
