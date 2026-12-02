@@ -3,6 +3,7 @@
 from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import NoReverseMatch, reverse, reverse_lazy
 from django.views import View
@@ -104,11 +105,39 @@ class UsuariosListView(AdminSoloMixin, ListView):
     context_object_name = "membresias"
 
     def get_queryset(self):
-        return (
+        queryset = (
             MembresiaCondominio.objects.filter(condominio=self.request.condominio_activo)
             .select_related("user")
             .order_by("user__username")
         )
+
+        q = (self.request.GET.get("q") or "").strip()
+        rol = (self.request.GET.get("rol") or "").strip()
+        estado = (self.request.GET.get("estado") or "").strip()
+
+        if q:
+            queryset = queryset.filter(
+                Q(user__username__icontains=q)
+                | Q(user__email__icontains=q)
+                | Q(user__first_name__icontains=q)
+                | Q(user__last_name__icontains=q)
+            )
+        if rol in MembresiaCondominio.Rol.values:
+            queryset = queryset.filter(rol=rol)
+        if estado == "activo":
+            queryset = queryset.filter(activo=True)
+        elif estado == "inactivo":
+            queryset = queryset.filter(activo=False)
+
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["q"] = (self.request.GET.get("q") or "").strip()
+        context["rol_actual"] = (self.request.GET.get("rol") or "").strip()
+        context["estado_actual"] = (self.request.GET.get("estado") or "").strip()
+        context["roles"] = MembresiaCondominio.Rol.choices
+        return context
 
 
 class UsuarioCreateView(AdminSoloMixin, View):
