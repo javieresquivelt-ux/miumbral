@@ -223,3 +223,21 @@
     4. Actualizar `ResidenteFormIsolationTests` en `tests/test_tenant_isolation.py` para verificar exclusión de usuarios ya asignados y valor inicial vacío.
   - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%; un usuario ya asignado a un departamento no aparece al crear otro residente.
   - **Commit:** `fix(units): exclude already-assigned resident users and disable browser autofill`
+
+- [x] **7.12 Ocultar selector `Cuenta de acceso` cuando no hay cuentas `RESIDENTE` libres**
+  - **Archivos:** `apps/units/forms.py`, `templates/units/object_form.html`, `tests/test_tenant_isolation.py`
+  - **Detalle:**
+    1. En `ResidenteForm.__init__`, si `not self.fields["user"].queryset.exists()` (y el residente no tiene `user_id` previo), eliminar el campo `user` del formulario (`del self.fields["user"]`) para no mostrar un `<select>` con una sola opción. Si sí existen cuentas `RESIDENTE` libres (o en edición con cuenta vinculada), mantenerlo visible.
+    2. En `templates/units/object_form.html`, proteger el script de `#id_user` con `if (userSelect)` para evitar error JS cuando el campo `user` no esté en el DOM.
+    3. Añadir test en `ResidenteFormIsolationTests` verificando que sin cuentas libres `"user" not in form.fields` y con cuentas libres `"user" in form.fields`.
+  - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%.
+  - **Commit:** `fix(units): hide user selector in ResidenteForm when no free resident accounts exist`
+
+- [x] **7.13 Desactivar membresía `RESIDENTE` al eliminar su último departamento en el condominio**
+  - **Archivos:** `apps/units/views.py`, `tests/test_residente_account.py`
+  - **Detalle:**
+    1. En `ResidenteDeleteView.form_valid()` (Django 5 usa `form_valid` en `DeleteView`), capturar `user = self.object.user` antes de eliminar el `Residente`.
+    2. Tras eliminar, si `user is not None` y no quedan otros `Residente` activos de ese `user` en `request.condominio_activo`, desactivar su `MembresiaCondominio(user=user, condominio=condominio, rol=RESIDENTE, activo=True)` (`activo=False`) y registrar `MEMBRESIA_DESACTIVADA` en `AuditLog` (sin borrar el `User` para preservar trazabilidad Ley 21.442).
+    3. Añadir test en `tests/test_residente_account.py` cubriendo: (a) baja de único residente desactiva su membresía `RESIDENTE`; (b) baja de un depto cuando tiene otro depto activo en el mismo condominio mantiene la membresía activa.
+  - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%.
+  - **Commit:** `fix(units): deactivate RESIDENTE membership when last resident profile is deleted`
