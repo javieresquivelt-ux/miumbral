@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Unidades y residentes — MiUmbral{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex items-center justify-between">
+  <h1 class="text-2xl font-semibold">Unidades y residentes</h1>
+  <div class="space-x-2">
+    <a href="{% url 'unidades:torre_create' %}" class="rounded-md bg-blue-600 px-3 py-2 text-sm text-white">Nueva torre</a>
+    <a href="{% url 'unidades:unidad_create' %}" class="rounded-md bg-blue-600 px-3 py-2 text-sm text-white">Nueva unidad</a>
+    <a href="{% url 'unidades:residente_create' %}" class="rounded-md bg-blue-600 px-3 py-2 text-sm text-white">Nuevo residente</a>
+  </div>
+</div>
+
+{% for torre in torres %}
+  <section class="mb-6 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+    <div class="mb-2 flex items-center justify-between">
+      <h2 class="text-lg font-medium">{{ torre.nombre }}</h2>
+      <div class="space-x-2 text-sm">
+        <a href="{% url 'unidades:torre_update' torre.pk %}" class="text-blue-600">Editar</a>
+        <a href="{% url 'unidades:torre_delete' torre.pk %}" class="text-red-600">Eliminar</a>
+      </div>
+    </div>
+
+    {% for unidad in torre.unidades.all %}
+      <div class="ml-4 mb-2 rounded border border-slate-100 p-3 dark:border-slate-700">
+        <div class="flex items-center justify-between">
+          <h3 class="font-medium">{{ unidad.numero }} <span class="text-sm text-slate-500">({{ unidad.get_tipo_display }})</span></h3>
+          <div class="space-x-2 text-sm">
+            <a href="{% url 'unidades:unidad_update' unidad.pk %}" class="text-blue-600">Editar</a>
+            <a href="{% url 'unidades:unidad_delete' unidad.pk %}" class="text-red-600">Eliminar</a>
+          </div>
+        </div>
+        <ul class="mt-2 space-y-1 text-sm">
+          {% for residente in unidad.residentes.all %}
+            <li class="flex items-center justify-between">
+              <span>{{ residente.nombre_completo }} — {{ residente.telefono_principal }}{% if residente.telefono_secundario %} / {{ residente.telefono_secundario }}{% endif %}</span>
+              <span class="space-x-2">
+                <a href="{% url 'unidades:residente_update' residente.pk %}" class="text-blue-600">Editar</a>
+                <a href="{% url 'unidades:residente_delete' residente.pk %}" class="text-red-600">Eliminar</a>
+              </span>
+            </li>
+          {% empty %}
+            <li class="text-slate-400">Sin residentes registrados.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% empty %}
+      <p class="text-sm text-slate-400">Sin unidades registradas en esta torre.</p>
+    {% endfor %}
+  </section>
+{% empty %}
+  <p class="text-slate-500">No hay torres registradas para este condominio.</p>
+{% endfor %}
+{% endblock %}
