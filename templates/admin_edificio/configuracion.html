@@ -6,13 +6,21 @@
 <div class="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-800/60">
   <h1 class="mb-1 text-xl font-bold text-slate-900 dark:text-white">Configuración del condominio</h1>
   <p class="mb-6 text-sm text-slate-500 dark:text-slate-400">Ajusta la capacidad de estacionamientos y el plazo de retención de datos (Ley N° 21.442).</p>
+  {% if form.errors %}
+    <div role="alert" class="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-900/30 dark:text-red-300">
+      {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+      <p>Revisa los campos marcados en rojo antes de continuar.</p>
+    </div>
+  {% endif %}
+
   <form method="post" class="space-y-5">
     {% csrf_token %}
     {% for field in form %}
-      <div>
+      <div class="{% if field.errors %}field-error{% endif %}">
         <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">{{ field.label }}</label>
         {{ field }}
-        {% if field.errors %}<p class="mt-1 text-sm text-red-600">{{ field.errors }}</p>{% endif %}
+        {% if field.help_text %}<p class="mt-1 text-xs text-slate-400 dark:text-slate-500">{{ field.help_text }}</p>{% endif %}
+        {% include "includes/field_errors.html" %}
       </div>
     {% endfor %}
     <button type="submit" class="rounded-xl bg-gradient-to-r from-sky-500 to-emerald-500 px-4 py-2.5 font-semibold text-white shadow-sm hover:from-sky-600 hover:to-emerald-600">Guardar</button>

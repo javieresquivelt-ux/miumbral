@@ -79,6 +79,25 @@ class VisitaFlowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Visita.objects.count(), 0)
 
+    def test_error_rut_invalido_renderiza_alert_y_field_error(self):
+        self._login(self.conserje, self.c1)
+        response = self.client.post(
+            reverse("conserjeria:visita_form"),
+            {
+                "unidad": self.unidad_a.id,
+                "tipo_documento": "RUT",
+                "rut_documento": "12.345.678-4",
+                "nombre_visitante": "Visitante Inválido",
+                "tipo_visita": "RESIDENTE",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        content = response.content.decode()
+        self.assertIn('role="alert"', content)
+        self.assertIn("field-error", content)
+        self.assertIn("dígito verificador no corresponde", content)
+        self.assertNotIn('<ul class="errorlist"', content)
+
     def test_consumo_preautorizacion(self):
         self._login(self.conserje, self.c1)
         pre = PreAutorizacion.objects.create(
