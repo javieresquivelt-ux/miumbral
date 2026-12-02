@@ -241,3 +241,13 @@
     3. Añadir test en `tests/test_residente_account.py` cubriendo: (a) baja de único residente desactiva su membresía `RESIDENTE`; (b) baja de un depto cuando tiene otro depto activo en el mismo condominio mantiene la membresía activa.
   - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%.
   - **Commit:** `fix(units): deactivate RESIDENTE membership when last resident profile is deleted`
+
+- [x] **7.14 Filtros por Rol/Estado y Búsqueda en la Vista Usuarios**
+  - **Archivos:** `apps/accounts/views.py`, `templates/admin_edificio/usuarios_list.html`, `tests/test_accounts_management.py`
+  - **Detalle:**
+    1. En `UsuariosListView.get_queryset()`, mantener el filtro obligatorio `condominio=self.request.condominio_activo` y aplicar filtros GET opcionales: `q` (búsqueda `icontains` sobre `username`, `email`, `first_name`, `last_name`), `rol` (`ADMIN`/`CONSERJE`/`COMITE`/`RESIDENTE`) y `estado` (`activo`/`inactivo`).
+    2. En `get_context_data()`, exponer `q`, `rol_actual`, `estado_actual` y `roles = MembresiaCondominio.Rol.choices`.
+    3. En `templates/admin_edificio/usuarios_list.html`, añadir barra de búsqueda y selectores de Rol/Estado full responsive (`flex-col sm:flex-row`, Claro/Oscuro, envío con `Enter` o al cambiar selector, y botón `Limpiar` si hay filtros activos).
+    4. Añadir tests en `tests/test_accounts_management.py` validando búsqueda por usuario/correo, filtro por rol, filtro por estado y aislamiento multi-comunidad.
+  - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%.
+  - **Commit:** `feat(accounts): add search and role/status filters to user management list`
