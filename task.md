@@ -193,3 +193,12 @@
     4. **Test anti-IDOR:** Añadir `ResidenteFormIsolationTests` en `tests/test_tenant_isolation.py`.
   - **Criterio de aceptación:** `python manage.py test` pasa al 100% y el selector solo lista cuentas `RESIDENTE` del condominio activo.
   - **Commit:** `fix(units): isolate Residente user field by active condominio`
+
+- [x] **7.9 Alta Opcional Unificada de Cuenta Portal desde `ResidenteForm`**
+  - **Archivos:** `apps/units/forms.py`, `apps/units/views.py`, `templates/units/object_form.html`, `tests/test_tenant_isolation.py`
+  - **Detalle:**
+    1. **Check desactivado por defecto:** En `ResidenteForm` (creación y edición sin usuario vinculado), añadir checkbox `crear_acceso_portal` **desactivado por defecto** (`initial=False`) para agilizar la carga masiva inicial (solo Unidad + Nombre + Teléfonos).
+    2. **Campos condicionales:** Al marcar `crear_acceso_portal`, mostrar en la UI los campos `nuevo_username`, `nuevo_email` (opcional) y `nueva_password` (y validar en `clean()` que si está marcado se ingresen `nuevo_username` y `nueva_password`, que `nuevo_username` no exista ya, y que no se haya elegido simultáneamente otra cuenta en el dropdown `user`).
+    3. **Transacción atómica:** Al guardar (`ResidenteCreateView` / `ResidenteUpdateView`), dentro de `transaction.atomic()`, crear el `User` (con `first_name`/`last_name` derivados de `nombre_completo`), crear `MembresiaCondominio(user=user, condominio=condominio_activo, rol=RESIDENTE, activo=True)`, vincular `residente.user = user` y registrar en `AuditLog`. Si el residente queda sin cuenta en la carga inicial, podrá vincularse luego desde `Usuarios` o editando el residente.
+  - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` (incluyendo tests de alta solo teléfono, alta con cuenta automática `RESIDENTE` y validación de username duplicado) pasan al 100%.
+  - **Commit:** `feat(units): allow optional automatic RESIDENTE user creation from ResidenteForm`
