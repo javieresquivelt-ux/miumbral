@@ -15,6 +15,10 @@
 - **Sin dependencias innecesarias:**
   - Se descartaron Celery/Redis en favor de `cron` + Django Management Command (`purge_expired_visits`) para la anonimización exigida por la Ley N° 21.442.
 
+### [Post-Cierre — UX — 2026-12-02]
+- **Raíz `/` funcional:** el placeholder "MiUmbral — en construcción" en `/` se reemplazó por `home_view` (redirige a `/login/`, selector de comunidad o dashboard según rol). Se expuso `url_por_rol` (antes `_url_por_rol`) para reutilizarla entre login, selector y home.
+- **Navegación por rol en `base.html`:** el layout no tenía menú, lo que impedía navegar entre módulos tras el login. Se añadió un navbar condicionado a `request.membresia_activa.rol`, con enlaces por rol, indicador de condominio/rol actual, "Cambiar comunidad" (si `request.user.membresias.count > 1`) y logout vía POST (LogoutView de Django 5 exige POST).
+
 ---
 
 ## 2. Medidas de Seguridad Implementadas
@@ -68,6 +72,9 @@
 
 ### [Hito 6 — Cierre — 2026-12-02]
 - **Separación dev/prod en Docker Compose:** el puerto de `db` (5434) se movió a `docker-compose.override.yml` para no exponer puertos de desarrollo en producción; en el VPS se usa `docker compose -f docker-compose.yml up -d` (el override NO se despliega).
+
+### [Post-Cierre — UX — 2026-12-02]
+- **`/` mostraba un placeholder tras el login:** detectado en prueba manual. La raíz devolvía "MiUmbral — en construcción" y, al entrar, no había enlaces para navegar al resto de módulos. Resolución en dos commits: `home_view` en `accounts/views.py` (redirección por sesión/rol) y navbar por rol en `base.html`.
 
 ---
 

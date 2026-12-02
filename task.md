@@ -127,3 +127,16 @@
   - **Detalle:** Completar credenciales de prueba por rol, URL pública, checklist de seguridad PFM, guía reproducible de demo (`docker compose up` + `seed_demo_data` + guion de 5 min para video/defensa) y registro final de decisiones y uso de IA para la Memoria PDF.
   - **Criterio de aceptación:** `README.md` y `memory.md` verificados al 100% contra `Guia_PFM_FullStack_v2.pdf`.
   - **Commit:** `docs: complete README, reproducible demo guide, security checklist and PFM memory log`
+
+---
+
+## Mejoras Post-Cierre (UX — detectadas en prueba manual)
+- [x] **7.1 Redirección de la raíz `/` a login o dashboard por rol**
+  - **Archivos:** `config/urls.py`, `apps/accounts/views.py`
+  - **Detalle:** La raíz mostraba un placeholder ("MiUmbral — en construcción"). Se reemplazó por `home_view`, que redirige a `/login/`, al selector de comunidad (si hay sesión multi-comunidad sin comunidad activa) o al dashboard del rol (`url_por_rol`). Se renombró `_url_por_rol` → `url_por_rol` (uso compartido).
+  - **Commit:** `feat(core): redirect root URL to login or role dashboard`
+
+- [x] **7.2 Barra de navegación por rol en `base.html`**
+  - **Archivos:** `templates/base.html`
+  - **Detalle:** El layout base solo tenía el logo y el toggle de tema, dejando al usuario sin forma de navegar entre módulos. Se añadió un menú según `request.membresia_activa.rol` (ADMIN: Configuración/Unidades/Consola/Registrar visita; CONSERJE: Consola/Registrar visita; COMITE: Auditoría; RESIDENTE: Portal), además del condominio/rol actual, "Cambiar comunidad" (si hay más de una membresía) y "Salir" (POST a logout).
+  - **Commit:** `feat(ui): add role-aware navigation menu to base layout`
