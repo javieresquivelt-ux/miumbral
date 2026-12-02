@@ -202,3 +202,14 @@
     3. **Transacción atómica:** Al guardar (`ResidenteCreateView` / `ResidenteUpdateView`), dentro de `transaction.atomic()`, crear el `User` (con `first_name`/`last_name` derivados de `nombre_completo`), crear `MembresiaCondominio(user=user, condominio=condominio_activo, rol=RESIDENTE, activo=True)`, vincular `residente.user = user` y registrar en `AuditLog`. Si el residente queda sin cuenta en la carga inicial, podrá vincularse luego desde `Usuarios` o editando el residente.
   - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` (incluyendo tests de alta solo teléfono, alta con cuenta automática `RESIDENTE` y validación de username duplicado) pasan al 100%.
   - **Commit:** `feat(units): allow optional automatic RESIDENTE user creation from ResidenteForm`
+
+- [x] **7.10 UI/UX Profesional de Errores de Validación, Borde Rojo en Inputs y Alertas**
+  - **Archivos:** `templates/base.html`, `templates/conserjeria/visita_form.html`, `templates/units/{object_form,residente_portal}.html`, `templates/admin_edificio/{usuario_form,configuracion}.html`, `templates/accounts/login.html`, `tests/test_visits_flow.py`
+  - **Causa detectada:** Los formularios envolvían `{{ field.errors }}` (que renderiza `<ul class="errorlist">`) dentro de `<p class="text-red-600">`. En HTML un `<ul>` cierra el `<p>` padre automáticamente, dejando los mensajes de error sin color ni contraste (blanco en dark mode). Además faltaban `non_field_errors` en `visita_form.html`/`configuracion.html` y borde rojo en inputs inválidos.
+  - **Detalle:**
+    1. **Estilos globales en `base.html`:** Regla CSS para `.errorlist` (rojo accesible en Claro/Oscuro), clase `.field-error input, .field-error select, .field-error textarea` (borde rojo `#ef4444` y ring rojo) y soporte de `messages` de Django (banners/toasts de éxito y error).
+    2. **Renderizado válido y consistente en formularios:** Reemplazar `<p>{{ field.errors }}</p>` por `<div role="alert" class="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-600 dark:text-red-400">` iterando `{% for error in field.errors %}` con icono SVG de alerta. Envolver inputs con error en `.field-error`.
+    3. **Banner resumen y `non_field_errors`:** Añadir alerta superior roja (`role="alert"`) cuando `form.errors` o `form.non_field_errors` existan en `visita_form.html`, `configuracion.html`, `object_form.html`, `usuario_form.html`, `residente_portal.html` (reemplazando `{{ pre_form.as_p }}` por campos explícitos) y `login.html`.
+    4. **Test:** Verificar en `tests/test_visits_flow.py` que un RUT inválido en `VisitaFormView` renderiza `role="alert"` y clase de error sin `<p><ul`.
+  - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%; errores visibles en rojo con icono y borde rojo en modo Claro y Oscuro.
+  - **Commit:** `fix(ui): style form validation errors, invalid input borders and alert banners`
