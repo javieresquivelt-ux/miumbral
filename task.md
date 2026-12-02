@@ -1,6 +1,6 @@
 # Plan Maestro de Ejecución (`task.md`) — MiUmbral
 
-> Estado actual: **En Ejecución (Fase EJECUTAR de HARNESS) — Hito 5 completado (5.1, 5.2)**
+> Estado actual: **Completado — Todos los hitos (1–6) implementados y verificados**
 
 ---
 
@@ -110,19 +110,19 @@
 ---
 
 ## Hito 6: Consolidación de Tests, Despliegue HTTPS y Demo Reproducible PFM
-- [ ] **6.1 Consolidación de Suite de Tests y Verificación de Regresión**
+- [x] **6.1 Consolidación de Suite de Tests y Verificación de Regresión**
   - **Archivos:** `tests/`
   - **Detalle:** Ejecutar suite completa `python manage.py test` y verificar cobertura de los 6 flujos core, RBAC, anti-IDOR y API DRF.
   - **Criterio de aceptación:** 100% de tests pasando sin errores ni warnings críticos.
   - **Commit:** `test: verify full regression suite across all apps and tenant isolation`
 
-- [ ] **6.2 Despliegue en Producción (VPS Hostinger + Docker + Nginx HTTPS)**
+- [x] **6.2 Despliegue en Producción (VPS Hostinger + Docker + Nginx HTTPS)**
   - **Archivos:** `.env` (solo en servidor, nunca en Git), `docker/nginx/default.conf`, `config/settings/prod.py`
   - **Detalle:** Ejecutar `npm run build`, `collectstatic`, `migrate`, `seed_demo_data`, configurar `DEBUG=False`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` y certificado SSL para `cystec.cloud` / `miumbral.cl`.
   - **Criterio de aceptación:** URL pública HTTPS accesible; login funcional por rol y consola React cargando datos reales desde DRF en producción.
   - **Commit:** `chore(deploy): finalize production nginx SSL and env configuration`
 
-- [ ] **6.3 Documentación final (`README.md`, `memory.md`) y Guía de Demo Reproducible**
+- [x] **6.3 Documentación final (`README.md`, `memory.md`) y Guía de Demo Reproducible**
   - **Archivos:** `README.md`, `memory.md`
   - **Detalle:** Completar credenciales de prueba por rol, URL pública, checklist de seguridad PFM, guía reproducible de demo (`docker compose up` + `seed_demo_data` + guion de 5 min para video/defensa) y registro final de decisiones y uso de IA para la Memoria PDF.
   - **Criterio de aceptación:** `README.md` y `memory.md` verificados al 100% contra `Guia_PFM_FullStack_v2.pdf`.
