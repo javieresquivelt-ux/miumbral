@@ -150,3 +150,20 @@
     4. **Consistencia en Mantenedores y Portales:** Aplicar el mismo sistema visual (cards, tablas, inputs y botones) a `visita_form.html`, `unidades_list.html`, `residente_portal.html`, `auditoria.html` y `configuracion.html`, manteniendo soporte Claro/Oscuro (`dark:`).
   - **Criterio de aceptación:** `npm run build` OK, `python manage.py test` pasa al 100%, sin regresiones en atajos ni funcionalidad.
   - **Commit:** `feat(ui): modernize SaaS design system, split login, logo slot and React console`
+
+- [x] **7.4 Mantenedor de Usuarios y Roles por Condominio (`/admin-edificio/usuarios/`)**
+  - **Archivos:** `apps/accounts/admin.py`, `apps/core/admin.py`, `apps/accounts/{forms,views,urls}.py`, `templates/admin_edificio/{usuarios_list,usuario_form}.html`, `templates/base.html`, `tests/test_accounts_management.py`
+  - **Detalle:**
+    1. **Vista ADMIN aislada:** Listar `MembresiaCondominio` del `request.condominio_activo`. Crear usuario nuevo o vincular uno existente asignándole rol (`ADMIN`, `CONSERJE`, `COMITE`, `RESIDENTE`).
+    2. **Edición segura:** Cambiar rol o activar/desactivar membresía (impidiendo que el `ADMIN` actual se desactive o quite su propio rol `ADMIN`). Registrar acciones en `AuditLog`.
+    3. **Navbar y Django Admin:** Enlace `Usuarios` en `base.html` para rol `ADMIN`, y registro de `Condominio`, `User`, `MembresiaCondominio` en `/admin/`.
+  - **Criterio de aceptación:** Tests de creación, edición, auto-protección del admin y aislamiento anti-IDOR entre condominios pasan al 100%.
+  - **Commit:** `feat(accounts): add tenant-isolated user and role management for ADMIN`
+
+- [x] **7.5 Botones de Retroceso y Navegación Keyboard-First (`← Volver`)**
+  - **Archivos:** `templates/base.html`, `templates/conserjeria/visita_form.html`, `templates/units/{object_form,object_confirm_delete,unidades_list,residente_portal}.html`, `templates/admin_edificio/{configuracion,usuarios_list,usuario_form}.html`, `templates/accounts/select_condominio.html`, `static/js/keyboard-shortcuts.js`
+  - **Detalle:**
+    1. **Botón `← Volver` explícito:** Incluir un botón/enlace `← Volver` accesible con `Tab`+`Enter` en todas las vistas secundarias y formularios (apuntando a una URL padre segura vía `back_url` o ruta explícita, evitando `history.back()` ciego).
+    2. **Atajo de teclado:** Soportar `Alt+ArrowLeft` (y `Esc` cuando no haya modal abierto ni foco en un input activo) en `keyboard-shortcuts.js` para activar el botón `[data-back-url]` de la vista actual.
+  - **Criterio de aceptación:** Navegación completa ida y vuelta por teclado (`Tab`/`Enter` y `Alt+ArrowLeft`) verificada sin regresiones en tests.
+  - **Commit:** `feat(ui): add accessible back navigation buttons and keyboard shortcut`
