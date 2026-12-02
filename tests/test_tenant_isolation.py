@@ -179,15 +179,31 @@ class ResidenteFormIsolationTests(TestCase):
         ids = set(form.fields["unidad"].queryset.values_list("id", flat=True))
         self.assertEqual(ids, {self.unidad_a.id})
 
-    def test_preselecciona_unico_residente(self):
-        form = ResidenteForm(condominio=self.c1)
-        self.assertEqual(form.fields["user"].initial, self.residente_a.id)
-
-    def test_no_preselecciona_con_varios_residentes(self):
-        otro = User.objects.create_user(username="resA2", password="x")
-        MembresiaCondominio.objects.create(user=otro, condominio=self.c1, rol="RESIDENTE")
+    def test_no_preselecciona_por_defecto(self):
         form = ResidenteForm(condominio=self.c1)
         self.assertIsNone(form.fields["user"].initial)
+
+    def test_usuario_asignado_excluido_en_nuevo_residente(self):
+        Residente.objects.create(
+            unidad=self.unidad_a,
+            user=self.residente_a,
+            nombre_completo="Juan Pérez",
+            telefono_principal="912345678",
+        )
+        form = ResidenteForm(condominio=self.c1)
+        ids = set(form.fields["user"].queryset.values_list("id", flat=True))
+        self.assertNotIn(self.residente_a.id, ids)
+
+    def test_edicion_de_residente_asignado_conserva_su_usuario(self):
+        residente = Residente.objects.create(
+            unidad=self.unidad_a,
+            user=self.residente_a,
+            nombre_completo="Juan Pérez",
+            telefono_principal="912345678",
+        )
+        form = ResidenteForm(instance=residente, condominio=self.c1)
+        ids = set(form.fields["user"].queryset.values_list("id", flat=True))
+        self.assertIn(self.residente_a.id, ids)
 
     def test_edicion_conserva_usuario_actual_sin_membresia_activa(self):
         residente = Residente.objects.create(

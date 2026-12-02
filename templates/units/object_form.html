@@ -18,7 +18,7 @@
     </div>
   {% endif %}
 
-  <form method="post" class="space-y-5">
+  <form method="post" class="space-y-5" autocomplete="off">
     {% csrf_token %}
 
     {% for field in form %}

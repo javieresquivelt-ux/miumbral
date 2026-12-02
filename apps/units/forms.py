@@ -67,7 +67,6 @@ class ResidenteForm(forms.ModelForm):
                 torre__condominio=condominio
             ).select_related("torre")
             self.fields["user"].queryset = self._usuarios_residentes(condominio)
-            self._preseleccionar_residente(condominio)
 
         self.fields["user"].required = False
         self.fields["user"].label = "Cuenta de acceso (Portal Residente)"
@@ -90,33 +89,27 @@ class ResidenteForm(forms.ModelForm):
                 required=False, label="Correo electrónico (opcional)"
             )
             self.fields["nueva_password"] = forms.CharField(
-                required=False, widget=forms.PasswordInput, label="Contraseña inicial"
+                required=False,
+                widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+                label="Contraseña inicial",
             )
 
         _estilizar(self)
 
     def _usuarios_residentes(self, condominio):
+        # Excluir cuentas ya vinculadas a un Residente de este condominio.
+        usuarios_asignados = Residente.objects.filter(
+            unidad__torre__condominio=condominio, user__isnull=False
+        ).values_list("user_id", flat=True)
         filtro = Q(
             membresias__condominio=condominio,
             membresias__activo=True,
             membresias__rol=MembresiaCondominio.Rol.RESIDENTE,
-        )
+        ) & ~Q(pk__in=usuarios_asignados)
         # En edición, conservar el usuario actual aunque ya no cumpla el filtro.
         if self.instance and self.instance.user_id:
             filtro |= Q(pk=self.instance.user_id)
         return User.objects.filter(filtro).distinct()
-
-    def _preseleccionar_residente(self, condominio):
-        # Solo al crear; con exactamente un candidato se preselecciona.
-        if self.instance and self.instance.pk is not None:
-            return
-        candidatos = User.objects.filter(
-            membresias__condominio=condominio,
-            membresias__activo=True,
-            membresias__rol=MembresiaCondominio.Rol.RESIDENTE,
-        ).distinct()
-        if candidatos.count() == 1:
-            self.fields["user"].initial = candidatos.first().pk
 
     def clean(self):
         cleaned = super().clean()
