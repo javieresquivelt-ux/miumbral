@@ -1,23 +1,23 @@
 # Plan Maestro de Ejecución (`task.md`) — MiUmbral
 
-> Estado actual: **Pendiente de Aprobación (Fase APROBAR de HARNESS — v2 revisada Planificador + Ejecutor)**
+> Estado actual: **En Ejecución (Fase EJECUTAR de HARNESS) — Hito 1 completado**
 
 ---
 
 ## Hito 1: Gobernanza, Entorno Base, Tailwind Base y Contenerización
-- [ ] **1.1 Inicializar repositorio Git y archivos base de entorno**
+- [x] **1.1 Inicializar repositorio Git y archivos base de entorno**
   - **Archivos:** `.gitignore`, `.env.example`, `requirements.txt`
   - **Detalle:** Configurar exclusiones (`.env`, `venv/`, `node_modules/`, `static/frontend/`, `__pycache__/`). Documentar variables en `.env.example`. Pinear versiones exactas de Django 5.x, DRF, psycopg, gunicorn, python-dateutil.
   - **Criterio de aceptación:** `git status` limpio sin secretos ni temporales.
   - **Commit:** `chore: initialize repository config, gitignore, env example and pinned requirements`
 
-- [ ] **1.2 Crear proyecto Django modular, settings por entorno y `base.html` con Tailwind + Tema Claro/Oscuro**
+- [x] **1.2 Crear proyecto Django modular, settings por entorno y `base.html` con Tailwind + Tema Claro/Oscuro**
   - **Archivos:** `manage.py`, `config/__init__.py`, `config/settings/{base,dev,prod}.py`, `config/urls.py`, `config/wsgi.py`, `templates/base.html`, `static/js/theme-toggle.js`
   - **Detalle:** Configurar `AUTH_USER_MODEL = 'accounts.User'`, `TIME_ZONE = 'America/Santiago'`, `LANGUAGE_CODE = 'es-cl'`, cabeceras de seguridad en `prod.py`, y `base.html` con Tailwind CSS (`darkMode: 'class'`) + interruptor Sol/Luna persistente en `localStorage` desde el inicio.
   - **Criterio de aceptación:** Scaffolding Django modular generado; la verificación `python manage.py check` se difiere al cierre de 2.2.
   - **Commit:** `chore(config): scaffold modular Django 5 settings and base layout with dark/light theme`
 
-- [ ] **1.3 Configurar Docker y Docker Compose**
+- [x] **1.3 Configurar Docker y Docker Compose**
   - **Archivos:** `Dockerfile`, `docker-compose.yml`, `docker/nginx/default.conf`
   - **Detalle:** Servicios `db` (PostgreSQL 16), `web` (Python 3.12 + Gunicorn) y `nginx` (reverse proxy con soporte static y SSL).
   - **Criterio de aceptación:** `docker compose config` valida sin errores de sintaxis.

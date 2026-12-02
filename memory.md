@@ -18,12 +18,19 @@
 ---
 
 ## 2. Medidas de Seguridad Implementadas
-*(Se registrarán conforme se implementen en los Hitos 2–6)*
+*(Se registrarán conforme se implementen en los Hitoss 2–6)*
 
 ---
 
 ## 3. Errores Relevantes y Resoluciones
-*(Se registrarán durante la fase EJECUTAR)*
+
+### [Hito 1 — 2026-12-02]
+- **`python manage.py check` falla en 1.2 con `AUTH_USER_MODEL` (esperado):** Al configurar `AUTH_USER_MODEL = 'accounts.User'` antes de definir el modelo (Hito 2), `django.setup()` lanza `ImproperlyConfigured` durante el autodiscover de admin. Es el comportamiento previsto por el plan (criterio 1.2 difiere `check` al cierre de 2.2); se verificó que el scaffolding compila sin errores de sintaxis (`python -m compileall config apps` OK).
+- **Tailwind en desarrollo vía CDN:** `base.html` usa el CDN de Tailwind con `darkMode: 'class'` como soporte temporal; se reemplazará por CSS compilado en `static/css/tailwind.css` en el Hito 5/producción (evita dependencia de red y mejora rendimiento).
+
+---
+
+## 4. Registro de Uso de Herramientas de IA (Obligatorio PFM)
 
 ---
 
