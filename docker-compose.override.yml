@@ -1,0 +1,7 @@
+# Overrides de DESARROLLO LOCAL (se aplican automáticamente con `docker compose`).
+# NO desplegar en producción: en el VPS usar `docker compose -f docker-compose.yml up -d`.
+services:
+  db:
+    ports:
+      # Expone PostgreSQL al host para `manage.py` fuera de Docker (dev).
+      - "5434:5432"
