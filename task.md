@@ -1,0 +1,129 @@
+# Plan Maestro de Ejecución (`task.md`) — MiUmbral
+
+> Estado actual: **Pendiente de Aprobación (Fase APROBAR de HARNESS — v2 revisada Planificador + Ejecutor)**
+
+---
+
+## Hito 1: Gobernanza, Entorno Base, Tailwind Base y Contenerización
+- [ ] **1.1 Inicializar repositorio Git y archivos base de entorno**
+  - **Archivos:** `.gitignore`, `.env.example`, `requirements.txt`
+  - **Detalle:** Configurar exclusiones (`.env`, `venv/`, `node_modules/`, `static/frontend/`, `__pycache__/`). Documentar variables en `.env.example`. Pinear versiones exactas de Django 5.x, DRF, psycopg, gunicorn, python-dateutil.
+  - **Criterio de aceptación:** `git status` limpio sin secretos ni temporales.
+  - **Commit:** `chore: initialize repository config, gitignore, env example and pinned requirements`
+
+- [ ] **1.2 Crear proyecto Django modular, settings por entorno y `base.html` con Tailwind + Tema Claro/Oscuro**
+  - **Archivos:** `manage.py`, `config/__init__.py`, `config/settings/{base,dev,prod}.py`, `config/urls.py`, `config/wsgi.py`, `templates/base.html`, `static/js/theme-toggle.js`
+  - **Detalle:** Configurar `AUTH_USER_MODEL = 'accounts.User'`, `TIME_ZONE = 'America/Santiago'`, `LANGUAGE_CODE = 'es-cl'`, cabeceras de seguridad en `prod.py`, y `base.html` con Tailwind CSS (`darkMode: 'class'`) + interruptor Sol/Luna persistente en `localStorage` desde el inicio.
+  - **Criterio de aceptación:** Scaffolding Django modular generado; la verificación `python manage.py check` se difiere al cierre de 2.2.
+  - **Commit:** `chore(config): scaffold modular Django 5 settings and base layout with dark/light theme`
+
+- [ ] **1.3 Configurar Docker y Docker Compose**
+  - **Archivos:** `Dockerfile`, `docker-compose.yml`, `docker/nginx/default.conf`
+  - **Detalle:** Servicios `db` (PostgreSQL 16), `web` (Python 3.12 + Gunicorn) y `nginx` (reverse proxy con soporte static y SSL).
+  - **Criterio de aceptación:** `docker compose config` valida sin errores de sintaxis.
+  - **Commit:** `chore(docker): add Dockerfile, compose stack with postgres, gunicorn and nginx`
+
+---
+
+## Hito 2: Núcleo Multi-Comunidad, Autenticación, RBAC y Seed Inicial
+- [ ] **2.1 Modelos `Condominio`, `AuditLog`, validador RUT Módulo 11 y tests unitarios**
+  - **Archivos:** `apps/core/models.py`, `apps/core/migrations/0001_initial.py`, `apps/core/services.py`, `apps/core/validators.py`, `tests/test_rut_validator.py`
+  - **Detalle:** Modelo `Condominio` (capacidad=10, retención=12 meses), `AuditLog` inmutable, `registrar_audit_log()`, `validar_rut_chileno` y `formatear_rut`.
+  - **Criterio de aceptación:** `makemigrations` + `migrate` verificados; `python manage.py test tests.test_rut_validator` pasa.
+  - **Commit:** `feat(core): add Condominio, AuditLog, RUT Mod-11 validator, migrations and unit tests`
+
+- [ ] **2.2 `User`, `MembresiaCondominio`, login único, selector de comunidad y `seed_demo_data` base**
+  - **Archivos:** `apps/accounts/{models,forms,views,urls}.py`, `apps/accounts/migrations/0001_initial.py`, `templates/accounts/{login,select_condominio}.html`, `apps/core/management/commands/seed_demo_data.py`
+  - **Detalle:** Login en `/login/`. 1 membresía activa -> asigna `request.session['condominio_id']` y redirige según rol. >= 2 membresías -> selector de comunidad + cambio desde navbar. Versión inicial de `seed_demo_data` crea *Condominio Parque Gambino*, *Edificio Mirador Santiago* y usuarios de prueba para los 4 roles.
+  - **Criterio de aceptación:** `python manage.py check` pasa sin errores; `makemigrations` + `migrate` verificados; `seed_demo_data` ejecuta idempotentemente y login redirige correctamente.
+  - **Commit:** `feat(accounts): implement User, MembresiaCondominio, login, community selector and base seed`
+
+- [ ] **2.3a `CondominioContextMiddleware`, `TenantQuerySetMixin`, `RoleRequiredMixin` (Django) y test anti-IDOR**
+  - **Archivos:** `apps/core/middleware.py`, `apps/core/mixins.py`, `tests/test_tenant_isolation.py`
+  - **Detalle:** Inyección de `request.condominio_activo` y `request.membresia_activa`, filtrado obligatorio por condominio en CBVs y control de roles (`ADMIN`, `CONSERJE`, `COMITE`, `RESIDENTE`). En esta tarea el test valida el mecanismo de forma unitaria (`filter` por condominio y `403` sin membresía); la validación end-to-end anti-IDOR sobre vistas/API se consolida en 4.2 y 6.1.
+  - **Criterio de aceptación:** `python manage.py test tests.test_tenant_isolation` verifica bloqueo (`403`/aislamiento) entre condominios.
+  - **Commit:** `feat(core): add CondominioContextMiddleware, TenantQuerySetMixin, RBAC mixins and isolation tests`
+
+---
+
+## Hito 3: Unidades, Residentes y Libro de Visitas Digital
+- [ ] **3.1 Modelos y mantenedores de `Torre`, `Unidad` y `Residente`**
+  - **Dependencia:** Hito 2 completo.
+  - **Archivos:** `apps/units/{models,forms,views,urls}.py`, `apps/units/migrations/0001_initial.py`, `templates/units/unidades_list.html`
+  - **Detalle:** CRUD protegido por `TenantQuerySetMixin` (`torre__condominio`) y rol `ADMIN`, mostrando teléfonos de contacto por departamento.
+  - **Criterio de aceptación:** `makemigrations` + `migrate` verificados; Admin gestiona torres/unidades/residentes aislados a su condominio.
+  - **Commit:** `feat(units): add Torre, Unidad, Residente models, migrations and tenant-isolated CRUD`
+
+- [ ] **3.2 Modelos `Visita`, `PreAutorizacion`, registro en Conserjería (con consumo de pre-autorización) y tests**
+  - **Dependencia:** Hito 3.1.
+  - **Archivos:** `apps/visits/{models,forms,views,urls}.py`, `apps/visits/migrations/0001_initial.py`, `templates/conserjeria/visita_form.html`, `tests/test_visits_flow.py`
+  - **Detalle:** Tipos de visita (`RESIDENTE`, `SALA_EVENTOS`, `TECNICA`), validación RUT, consulta dinámica de residentes/teléfonos para validación cruzada telefónica y detección/consumo automático de `PreAutorizacion` vigente (`utilizada=True`, `estado_autorizacion='PRE_AUTORIZADO'`).
+  - **Criterio de aceptación:** `makemigrations` + `migrate` verificados; `tests.test_visits_flow` valida registro, validación cruzada y consumo de pre-autorización.
+  - **Commit:** `feat(visits): implement visitor log, phone cross-validation, pre-auth consumption and tests`
+
+- [ ] **3.3 Portal Residente, Panel Comité (Solo Lectura) y Panel Admin**
+  - **Dependencia:** Hito 3.2.
+  - **Archivos:** `templates/units/residente_portal.html`, `templates/comite/auditoria.html`, `templates/admin_edificio/configuracion.html`, vistas correspondientes
+  - **Detalle:** Residente gestiona teléfonos, crea pre-autorizaciones y ve su historial. Comité visualiza métricas, excesos de 4h y `AuditLog` en solo lectura. Admin configura capacidad y meses de retención.
+  - **Criterio de aceptación:** Cada rol accede solo a sus vistas permitidas (`403` en accesos indebidos).
+  - **Commit:** `feat(roles): add Resident portal, read-only Committee audit view and Admin settings`
+
+---
+
+## Hito 4: API REST (DRF) y Consola React en Tiempo Real (Estacionamientos 4h)
+- [ ] **4.1 Modelos `EstacionamientoVisita`, `BloqueoEstacionamiento` y servicio de capacidad**
+  - **Dependencia explícita:** Hito 3.2 (`EstacionamientoVisita` referencia a `Visita`).
+  - **Archivos:** `apps/parking/models.py`, `apps/parking/migrations/0001_initial.py`, `apps/parking/services.py`
+  - **Detalle:** Cálculo de `capacidad_operativa = capacidad_total - sum(bloqueos_activos)` y `cupos_libres = max(0, capacidad_operativa - ocupados_actuales)`. Integrar validación de `cupos_libres > 0` al registrar visita vehicular en 3.2.
+  - **Criterio de aceptación:** `makemigrations` + `migrate` verificados; servicio calcula cupos y bloquea ingresos con `cupos_libres == 0`.
+  - **Commit:** `feat(parking): add EstacionamientoVisita, BloqueoEstacionamiento models, migrations and capacity service`
+
+- [ ] **4.2 Permisos DRF (`apps/core/permissions.py`), Serializers, Endpoints `/api/v1/` y tests de API + aislamiento**
+  - **Dependencia:** Hito 4.1.
+  - **Archivos:** `apps/core/permissions.py`, `apps/parking/{serializers,api_views,urls}.py`, `apps/visits/{serializers,api_views}.py`, `config/urls.py`, `tests/test_parking_api.py`
+  - **Detalle:** Endpoints `GET /api/v1/parking/status/`, `GET/POST /api/v1/parking/blocks/`, `PATCH /api/v1/parking/blocks/<id>/`, `GET /api/v1/visits/active/`, `POST /api/v1/visits/<id>/checkout/` (unificado para visita peatonal/técnica/vehicular; libera estacionamiento si existe y marca `tiempo_excedido`).
+  - **Criterio de aceptación:** `python manage.py test tests.test_parking_api` pasa verificando JSON, permisos por rol y aislamiento multi-condominio.
+  - **Commit:** `feat(api): expose DRF endpoints with RBAC/tenant permissions and API tests`
+
+- [ ] **4.3 Construir Consola React + Vite e integrarla en Conserjería**
+  - **Dependencia:** Hito 4.2.
+  - **Archivos:** `frontend/{package.json,vite.config.js,index.html}`, `frontend/src/{main.jsx,App.jsx}`, `frontend/src/api/client.js`, `frontend/src/components/{ParkingStatsHeader,ActiveVisitsTable,CountdownBadge,MaintenanceModal}.jsx`, `templates/conserjeria/consola.html`
+  - **Detalle:** Temporizador regresivo de 4h en vivo (Verde `>30m`, Amarillo `<=30m`, Rojo parpadeante excedido), checkout inmediato con `X-CSRFToken`, modal de mantención y filtro rápido.
+  - **Criterio de aceptación:** `npm run build` genera bundle en `static/frontend/` y la consola React consume datos reales de DRF en `/conserjeria/consola/`.
+  - **Commit:** `feat(frontend): build React+Vite real-time 4h parking and active visits console`
+
+---
+
+## Hito 5: UX Keyboard-First y Cumplimiento Ley 21.442 (Purga + Seed Completo)
+- [ ] **5.1 Implementar atajos globales *Keyboard-First* en consola y vistas operativas**
+  - **Archivos:** `static/js/keyboard-shortcuts.js`, actualización en `templates/base.html` y `templates/conserjeria/`
+  - **Detalle:** Atajos `F2`/`Alt+N` (Nueva visita), `F3`/`Alt+T` (Visita técnica), `F4`/`Alt+S` (Buscar salida), `Alt+P` (Ajustar estacionamientos), `Esc` (Cerrar modales) con `preventDefault()` seguro.
+  - **Criterio de aceptación:** Atajos y navegación `Tab`/`Enter` verificados en consola y formularios.
+  - **Commit:** `feat(ui): add keyboard-first global shortcuts with safe browser fallbacks`
+
+- [ ] **5.2 Implementar `purge_expired_visits` y ampliar `seed_demo_data` completo + tests**
+  - **Archivos:** `apps/core/management/commands/purge_expired_visits.py`, `apps/core/management/commands/seed_demo_data.py`, `tests/test_purge_command.py`
+  - **Detalle:** Anonimización respetando `meses_retencion_datos` por condominio. Ampliar `seed_demo_data` con torres, unidades, residentes, visitas activas (normal, técnica, vehículo en regla, próximo a vencer, excedido) y bloqueos en ambas comunidades.
+  - **Criterio de aceptación:** `python manage.py test tests.test_purge_command` pasa y `seed_demo_data` genera escenario completo idempotente.
+  - **Commit:** `feat(core): add purge_expired_visits (Ley 21.442), full demo seed and purge tests`
+
+---
+
+## Hito 6: Consolidación de Tests, Despliegue HTTPS y Demo Reproducible PFM
+- [ ] **6.1 Consolidación de Suite de Tests y Verificación de Regresión**
+  - **Archivos:** `tests/`
+  - **Detalle:** Ejecutar suite completa `python manage.py test` y verificar cobertura de los 6 flujos core, RBAC, anti-IDOR y API DRF.
+  - **Criterio de aceptación:** 100% de tests pasando sin errores ni warnings críticos.
+  - **Commit:** `test: verify full regression suite across all apps and tenant isolation`
+
+- [ ] **6.2 Despliegue en Producción (VPS Hostinger + Docker + Nginx HTTPS)**
+  - **Archivos:** `.env` (solo en servidor, nunca en Git), `docker/nginx/default.conf`, `config/settings/prod.py`
+  - **Detalle:** Ejecutar `npm run build`, `collectstatic`, `migrate`, `seed_demo_data`, configurar `DEBUG=False`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` y certificado SSL para `cystec.cloud` / `miumbral.cl`.
+  - **Criterio de aceptación:** URL pública HTTPS accesible; login funcional por rol y consola React cargando datos reales desde DRF en producción.
+  - **Commit:** `chore(deploy): finalize production nginx SSL and env configuration`
+
+- [ ] **6.3 Documentación final (`README.md`, `memory.md`) y Guía de Demo Reproducible**
+  - **Archivos:** `README.md`, `memory.md`
+  - **Detalle:** Completar credenciales de prueba por rol, URL pública, checklist de seguridad PFM, guía reproducible de demo (`docker compose up` + `seed_demo_data` + guion de 5 min para video/defensa) y registro final de decisiones y uso de IA para la Memoria PDF.
+  - **Criterio de aceptación:** `README.md` y `memory.md` verificados al 100% contra `Guia_PFM_FullStack_v2.pdf`.
+  - **Commit:** `docs: complete README, reproducible demo guide, security checklist and PFM memory log`

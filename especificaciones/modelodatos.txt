@@ -1,0 +1,97 @@
+erDiagram
+    CONDOMINIO ||--|{ MEMBRESIA_CONDOMINIO : agrupa
+    USER ||--|{ MEMBRESIA_CONDOMINIO : pertenece
+    CONDOMINIO ||--|{ TORRE : contiene
+    CONDOMINIO ||--o{ BLOQUEO_ESTACIONAMIENTO : configura
+    CONDOMINIO ||--o{ AUDIT_LOG : registra
+    USER ||--o{ AUDIT_LOG : ejecuta
+    USER ||--o{ RESIDENTE : vincula
+    TORRE ||--|{ UNIDAD : tiene
+    UNIDAD ||--|{ RESIDENTE : habita
+    UNIDAD ||--o{ PRE_AUTORIZACION : genera
+    UNIDAD ||--o{ VISITA : recibe
+    VISITA ||--o| ESTACIONAMIENTO_VISITA : ocupa
+
+    CONDOMINIO {
+        int id PK
+        string nombre
+        string direccion
+        int capacidad_estacionamientos_total
+        int meses_retencion_datos
+        bool activo
+    }
+    USER {
+        int id PK
+        string username
+        string email
+        string first_name
+        string last_name
+    }
+    MEMBRESIA_CONDOMINIO {
+        int id PK
+        int user_id FK
+        int condominio_id FK
+        string rol
+        bool activo
+    }
+    TORRE {
+        int id PK
+        int condominio_id FK
+        string nombre
+    }
+    UNIDAD {
+        int id PK
+        int torre_id FK
+        string numero
+        string tipo
+    }
+    RESIDENTE {
+        int id PK
+        int unidad_id FK
+        int user_id FK
+        string nombre_completo
+        string telefono_principal
+    }
+    VISITA {
+        int id PK
+        int unidad_id FK
+        string rut_documento
+        string nombre_visitante
+        string tipo_visita
+        string estado_autorizacion
+        datetime fecha_ingreso
+        datetime fecha_salida
+        bool anonimizado
+    }
+    ESTACIONAMIENTO_VISITA {
+        int id PK
+        int visita_id FK
+        string patente
+        string numero_box
+        datetime hora_inicio
+        datetime hora_limite
+        bool tiempo_excedido
+    }
+    BLOQUEO_ESTACIONAMIENTO {
+        int id PK
+        int condominio_id FK
+        int cantidad_bloqueada
+        string motivo
+        bool activo
+    }
+    PRE_AUTORIZACION {
+        int id PK
+        int unidad_id FK
+        string rut_visitante
+        string nombre_visitante
+        date fecha_programada
+        bool utilizada
+    }
+    AUDIT_LOG {
+        int id PK
+        int condominio_id FK
+        int usuario_id FK
+        string accion
+        string detalle
+        datetime timestamp
+    }
