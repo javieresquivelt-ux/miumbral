@@ -1,6 +1,6 @@
 # Plan Maestro de Ejecución (`task.md`) — MiUmbral
 
-> Estado actual: **En Ejecución (Fase EJECUTAR de HARNESS) — Hito 2 completado (2.1, 2.2, 2.3a)**
+> Estado actual: **En Ejecución (Fase EJECUTAR de HARNESS) — Hito 3 completado (3.1, 3.2, 3.3)**
 
 ---
 
@@ -47,21 +47,21 @@
 ---
 
 ## Hito 3: Unidades, Residentes y Libro de Visitas Digital
-- [ ] **3.1 Modelos y mantenedores de `Torre`, `Unidad` y `Residente`**
+- [x] **3.1 Modelos y mantenedores de `Torre`, `Unidad` y `Residente`**
   - **Dependencia:** Hito 2 completo.
   - **Archivos:** `apps/units/{models,forms,views,urls}.py`, `apps/units/migrations/0001_initial.py`, `templates/units/unidades_list.html`
   - **Detalle:** CRUD protegido por `TenantQuerySetMixin` (`torre__condominio`) y rol `ADMIN`, mostrando teléfonos de contacto por departamento.
   - **Criterio de aceptación:** `makemigrations` + `migrate` verificados; Admin gestiona torres/unidades/residentes aislados a su condominio.
   - **Commit:** `feat(units): add Torre, Unidad, Residente models, migrations and tenant-isolated CRUD`
 
-- [ ] **3.2 Modelos `Visita`, `PreAutorizacion`, registro en Conserjería (con consumo de pre-autorización) y tests**
+- [x] **3.2 Modelos `Visita`, `PreAutorizacion`, registro en Conserjería (con consumo de pre-autorización) y tests**
   - **Dependencia:** Hito 3.1.
   - **Archivos:** `apps/visits/{models,forms,views,urls}.py`, `apps/visits/migrations/0001_initial.py`, `templates/conserjeria/visita_form.html`, `tests/test_visits_flow.py`
   - **Detalle:** Tipos de visita (`RESIDENTE`, `SALA_EVENTOS`, `TECNICA`), validación RUT, consulta dinámica de residentes/teléfonos para validación cruzada telefónica y detección/consumo automático de `PreAutorizacion` vigente (`utilizada=True`, `estado_autorizacion='PRE_AUTORIZADO'`).
   - **Criterio de aceptación:** `makemigrations` + `migrate` verificados; `tests.test_visits_flow` valida registro, validación cruzada y consumo de pre-autorización.
   - **Commit:** `feat(visits): implement visitor log, phone cross-validation, pre-auth consumption and tests`
 
-- [ ] **3.3 Portal Residente, Panel Comité (Solo Lectura) y Panel Admin**
+- [x] **3.3 Portal Residente, Panel Comité (Solo Lectura) y Panel Admin**
   - **Dependencia:** Hito 3.2.
   - **Archivos:** `templates/units/residente_portal.html`, `templates/comite/auditoria.html`, `templates/admin_edificio/configuracion.html`, vistas correspondientes
   - **Detalle:** Residente gestiona teléfonos, crea pre-autorizaciones y ve su historial. Comité visualiza métricas, excesos de 4h y `AuditLog` en solo lectura. Admin configura capacidad y meses de retención.

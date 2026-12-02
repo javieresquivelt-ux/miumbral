@@ -24,6 +24,10 @@
 - **`AuditLog` inmutable:** `save()` y `delete()` lanzan `ValueError` si se intenta modificar/eliminar un evento existente (trazabilidad Ley 21.442).
 - **Autenticación con RBAC:** login único en `/login/` con asignación de `condominio_id` en sesión y selector de comunidad para multi-membresía.
 
+### [Hito 3 — 2026-12-02]
+- **RBAC aplicado a vistas de dominio:** CRUD de unidades (`rol ADMIN`), conserjería (`ADMIN`/`CONSERJE`), comité (`COMITE`, solo lectura) y portal residente (`RESIDENTE`, filtrado por su propia unidad). Aislamiento por `condominio_activo` en querysets y en el endpoint JSON de validación telefónica (`get_object_or_404` con `torre__condominio=...`).
+- **Consumo de `PreAutorizacion`:** al registrar visita se detecta pre-autorización vigente (misma unidad + RUT + `fecha_programada==hoy`, `utilizada=False`) y se marca `estado=PRE_AUTORIZADO`, `es_programada=True`, `utilizada=True` + `AuditLog`.
+
 ---
 
 ## 3. Errores Relevantes y Resoluciones
@@ -35,6 +39,12 @@
 ### [Hito 2 — 2026-12-02]
 - **Secuencia de migraciones `core`/`accounts`:** `AuditLog.usuario` (FK a `settings.AUTH_USER_MODEL`) impide ejecutar `makemigrations`/`migrate` de `core` antes de definir `accounts.User`; cualquier comando de `manage.py` fallaba con `ImproperlyConfigured`. Resolución: generar las migraciones de ambas apps juntas (`makemigrations core accounts`). Django dividió `accounts` en `0001_initial` + `0002_initial` por la dependencia circular con `core.Condominio` (comportamiento normal).
 - **PostgreSQL local en puerto alternativo:** el puerto `5432` del host ya estaba ocupado por otro contenedor (`fobandor_postgres`). Se mapeó `db` al host en `5434:5432` y se fijó `POSTGRES_HOST=localhost` / `POSTGRES_PORT=5434` en `.env` local para poder ejecutar `manage.py` fuera de Docker.
+
+### [Hito 3 — 2026-12-02]
+- **`CreateView.form_valid` y `get_success_url()`:** al sobreescribir `form_valid` sin asignar `self.object`, `get_success_url()` fallaba (`self.object` era `None`). Resolución: asignar `self.object = form.save()` antes de redirigir.
+- **Separación `units/views.py` (CRUD) vs `units/portal_views.py` (portal):** el portal residente importa modelos de `apps.visits`; para no romper el commit progresivo de 3.1 (que no debe depender de visits), el portal se aisló en un módulo y namespace propios (`residente:portal`).
+- **Namespaces de URL por rol:** se definieron `core:configuracion` (ADMIN), `conserjeria:visita_form` (CONSERJE), `core:auditoria` (COMITE) y `residente:portal` (RESIDENTE), alineando `ROL_DASHBOARD_URLS` de `apps/accounts/views.py`.
+- **Estacionamiento diferido:** el registro de visitas de 3.2 no incluye asignación de estacionamiento; se integra en 4.1 (según nota de `task.md`).
 
 ---
 
