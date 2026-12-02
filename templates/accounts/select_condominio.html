@@ -5,6 +5,13 @@
 
 {% block content %}
 <div class="mx-auto max-w-xl">
+  {% if request.condominio_activo %}
+    <a href="/" data-back-url="/" class="back-link mb-4">
+      <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>
+      Volver
+    </a>
+  {% endif %}
+
   <div class="mb-6 flex items-center gap-3">
     <img src="{% static 'img/logo-mark.svg' %}" alt="MiUmbral" class="h-10 w-10">
     <div>

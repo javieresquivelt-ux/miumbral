@@ -1,22 +1,55 @@
 (function () {
   'use strict';
 
-  // Atajos keyboard-first de conserjería. Solo activos en vistas marcadas con
-  // `data-shortcuts="conserjeria"` en <body>.
-  function activo() {
+  // Atajos keyboard-first de MiUmbral.
+  // - Conserjería (F2/F3/F4/Alt+P): solo en vistas con `data-shortcuts="conserjeria"`.
+  // - Navegación "volver" (Alt+ArrowLeft) y Esc: en cualquier vista autenticada
+  //   que tenga un elemento con `data-back-url`.
+
+  function isConserjeria() {
     return document.body.getAttribute('data-shortcuts') === 'conserjeria';
   }
 
-  document.addEventListener('keydown', function (e) {
-    if (!activo()) return;
+  function backElement() {
+    return document.querySelector('[data-back-url]');
+  }
 
+  function focusEditable() {
+    var el = document.activeElement;
+    if (!el || !el.tagName) return false;
+    var tag = el.tagName.toLowerCase();
+    return tag === 'input' || tag === 'select' || tag === 'textarea';
+  }
+
+  document.addEventListener('keydown', function (e) {
     var key = e.key;
 
-    // Esc cierra modales (notifica a la app React mediante evento propio).
-    if (key === 'Escape') {
-      window.dispatchEvent(new CustomEvent('miumbral:esc'));
+    // Alt+ArrowLeft -> volver a la URL padre (data-back-url).
+    if (e.altKey && key === 'ArrowLeft') {
+      var back = backElement();
+      if (back && back.getAttribute('data-back-url')) {
+        e.preventDefault();
+        window.location.href = back.getAttribute('data-back-url');
+      }
       return;
     }
+
+    // Esc -> cerrar modal (si hay uno) o volver en sub-vistas con data-back-url.
+    if (key === 'Escape') {
+      if (document.querySelector('.modal-backdrop')) {
+        window.dispatchEvent(new CustomEvent('miumbral:esc'));
+        return;
+      }
+      var back2 = backElement();
+      if (back2 && back2.getAttribute('data-back-url') && !focusEditable()) {
+        e.preventDefault();
+        window.location.href = back2.getAttribute('data-back-url');
+      }
+      return;
+    }
+
+    // A partir de aquí solo aplican los atajos de conserjería.
+    if (!isConserjeria()) return;
 
     // F2 / Alt+N -> Nueva visita
     if (key === 'F2' || (e.altKey && (key === 'n' || key === 'N'))) {
