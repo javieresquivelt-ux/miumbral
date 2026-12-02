@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Seleccionar comunidad — MiUmbral{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-lg">
+  <h1 class="mb-2 text-2xl font-semibold">Selecciona una comunidad</h1>
+  <p class="mb-4 text-sm text-slate-500 dark:text-slate-400">
+    Tienes acceso a más de un condominio. Elige con cuál deseas operar.
+  </p>
+
+  <ul class="space-y-3">
+    {% for membresia in membresias %}
+      <li>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="condominio_id" value="{{ membresia.condominio_id }}">
+          <button type="submit"
+                  class="w-full rounded-md border border-slate-200 bg-white px-4 py-3 text-left hover:border-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-blue-400">
+            <span class="block font-medium">{{ membresia.condominio.nombre }}</span>
+            <span class="block text-sm text-slate-500 dark:text-slate-400">{{ membresia.get_rol_display }}</span>
+          </button>
+        </form>
+      </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

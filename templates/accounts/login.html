@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Iniciar sesión — MiUmbral{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+  <h1 class="mb-4 text-2xl font-semibold">Iniciar sesión</h1>
+
+  {% if form.non_field_errors %}
+    <div class="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">
+      {% for error in form.non_field_errors %}
+        <p>{{ error }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <form method="post" class="space-y-4">
+    {% csrf_token %}
+    <div>
+      <label for="{{ form.username.id_for_label }}" class="mb-1 block text-sm font-medium">Usuario</label>
+      {{ form.username }}
+    </div>
+    <div>
+      <label for="{{ form.password.id_for_label }}" class="mb-1 block text-sm font-medium">Contraseña</label>
+      {{ form.password }}
+    </div>
+    <button type="submit"
+            class="w-full rounded-md bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700">
+      Entrar
+    </button>
+  </form>
+</div>
+{% endblock %}

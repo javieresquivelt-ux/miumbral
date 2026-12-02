@@ -6,7 +6,7 @@ se incorporarán conforme avancen los hitos de `task.md`.
 
 from django.contrib import admin
 from django.http import HttpResponse
-from django.urls import path
+from django.urls import include, path
 
 
 def home(request):
@@ -15,5 +15,6 @@ def home(request):
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("", include("apps.accounts.urls")),
     path("", home, name="home"),
 ]
