@@ -21,6 +21,9 @@ def _estilizar(form):
 
 
 class VisitaForm(forms.ModelForm):
+    patente = forms.CharField(max_length=12, required=False, label="Patente (vehículo de visita)")
+    numero_box = forms.CharField(max_length=15, required=False, label="Box de estacionamiento")
+
     class Meta:
         model = Visita
         fields = [

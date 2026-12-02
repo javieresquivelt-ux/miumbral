@@ -1,5 +1,7 @@
 """Vistas del libro de visitas digital (conserjería)."""
 
+from datetime import timedelta
+
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
@@ -10,6 +12,8 @@ from django.views.generic.edit import CreateView
 
 from apps.core.mixins import RoleRequiredMixin
 from apps.core.services import registrar_audit_log
+from apps.parking.models import EstacionamientoVisita
+from apps.parking.services import cupos_libres
 from apps.units.models import Residente, Unidad
 
 from .forms import VisitaForm
@@ -32,6 +36,13 @@ class VisitaFormView(ConserjeMixin, CreateView):
         return kwargs
 
     def form_valid(self, form):
+        patente = form.cleaned_data.get("patente", "").strip()
+        condominio = self.request.condominio_activo
+
+        if patente and cupos_libres(condominio) <= 0:
+            form.add_error("patente", "No hay cupos de estacionamiento disponibles.")
+            return self.form_invalid(form)
+
         visita = form.instance
         visita.registrado_por = self.request.user
 
@@ -41,6 +52,23 @@ class VisitaFormView(ConserjeMixin, CreateView):
             visita.es_programada = True
 
         self.object = form.save()
+
+        if patente:
+            ahora = timezone.now()
+            EstacionamientoVisita.objects.create(
+                visita=self.object,
+                condominio=condominio,
+                patente=patente,
+                numero_box=form.cleaned_data.get("numero_box", ""),
+                hora_inicio=ahora,
+                hora_limite=ahora + timedelta(hours=4),
+            )
+            registrar_audit_log(
+                condominio,
+                self.request.user,
+                "ESTACIONAMIENTO_ASIGNADO",
+                f"Visita {self.object.pk} / Patente {patente}",
+            )
 
         if pre_autorizacion is not None:
             pre_autorizacion.utilizada = True

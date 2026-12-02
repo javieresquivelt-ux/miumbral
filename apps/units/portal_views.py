@@ -33,7 +33,9 @@ class ResidentePortalView(LoginRequiredMixin, RoleRequiredMixin, View):
             "unidades": unidades,
             "visitas": Visita.objects.filter(unidad__in=unidades).order_by("-fecha_ingreso")[:50],
             "pre_autorizaciones": PreAutorizacion.objects.filter(unidad__in=unidades).order_by("-created_at")[:50],
-            "residentes": Residente.objects.filter(user=request.user, activo=True),
+            "residentes": Residente.objects.filter(
+                user=request.user, activo=True, unidad__in=unidades
+            ),
             "pre_form": PreAutorizacionForm(),
         }
         return render(request, self.template_name, context)
