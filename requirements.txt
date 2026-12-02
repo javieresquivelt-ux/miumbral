@@ -1,0 +1,14 @@
+# MiUmbral — Dependencias Python (versiones exactas / pineadas)
+# Framework
+Django==5.2.20
+djangorestframework==3.18.3
+
+# Base de datos
+psycopg[binary]==3.3.9
+
+# Servidor de aplicación
+gunicorn==27.0.1
+
+# Utilidades
+python-dateutil==2.9.0.post0
+python-dotenv==1.2.4

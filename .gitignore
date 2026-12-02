@@ -1,0 +1,35 @@
+# Entorno y secretos
+.env
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+db.sqlite3
+*.sqlite3
+
+# Django
+staticfiles/
+media/
+
+# Node / Vite / React
+node_modules/
+frontend/dist/
+static/frontend/
+
+# Editor / SO
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Logs
+*.log
