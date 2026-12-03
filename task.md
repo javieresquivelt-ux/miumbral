@@ -348,6 +348,17 @@
   - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%.
   - **Commit:** `feat(audit): grant read-only activity log access to COMITE role`
 
+- [x] **7.26 Exportación a CSV de Actividad de Visitas (Solo `ADMIN` y `COMITE`, sin Bitácora)**
+  - **Archivos:** `apps/core/{views,urls}.py`, `templates/admin_edificio/actividad_visitas.html`, `tests/test_audit_history.py`
+  - **Detalle:**
+    1. Extraer helper/método compartido de filtrado de visitas (`q`, `estacionamiento`, `tipo_visita`, `desde`, `hasta`, con `select_related` y `Prefetch` de residentes activos) reutilizado por `AdminActividadVisitasView` y `AdminActividadExportCSVView` (`/admin-edificio/actividad/exportar-csv/`).
+    2. Permisos estrictos: `roles_permitidos = ["ADMIN", "COMITE"]`, aislado a `request.condominio_activo` (`403` para `CONSERJE` y `RESIDENTE`).
+    3. Exportar **solo visitas y estacionamientos** (sin `AuditLog`) respetando los filtros GET activos (sin paginación), en **UTF-8 con BOM (`utf-8-sig`)** para Excel, sanitizando valores contra CSV Injection (`=`, `+`, `-`, `@`) y registrando `EXPORTACION_CSV_ACTIVIDAD` en `AuditLog`.
+    4. Añadir botón **`Exportar CSV`** en `actividad_visitas.html` pasando el querystring de filtros actual, compatible con Claro/Oscuro y responsive.
+    5. Tests en `tests/test_audit_history.py`: `text/csv`, BOM UTF-8, respeto a filtros (`desde`/`hasta`, `excedidos`, `q`), exclusión de `AuditLog`, sanitización de fórmulas, anti-IDOR y `403` para `CONSERJE`/`RESIDENTE`.
+  - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%.
+  - **Commit:** `feat(audit): add filtered CSV export for visit and parking activity`
+
 - [x] **7.25 Eliminar vista redundante de Auditoría (unificar en Actividad)**
   - **Archivos:** `apps/core/{views,urls}.py`, `apps/accounts/views.py`, `templates/base.html`, `templates/admin_edificio/actividad_visitas.html`, `templates/comite/auditoria.html` (eliminado), `tests/test_audit_history.py`, `README.md`, `spec.md`
   - **Detalle:** Se elimina `ComiteAuditoriaView` y la URL `/comite/` (`core:auditoria`) por ser redundante con `AdminActividadVisitasView`. `ROL_DASHBOARD_URLS[COMITE]` pasa a `core:actividad_visitas`. Las métricas "Visitas activas" y "Visitas hoy" se migran como cabecera resumen de `actividad_visitas.html`. El botón "← Volver" se muestra solo para `ADMIN` (para `COMITE`, Actividad es su landing). Navbar de `COMITE` queda con un único enlace "Actividad".

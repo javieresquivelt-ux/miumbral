@@ -1,5 +1,7 @@
-"""Tests del módulo de trazabilidad e historial (solo ADMIN)."""
+"""Tests del módulo de trazabilidad e historial (ADMIN y COMITE)."""
 
+import csv
+import io
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -137,3 +139,46 @@ class AuditHistoryTests(TestCase):
         # log_page no afecta a las visitas
         response2 = self.client.get(reverse("core:actividad_visitas"), {"log_page": 2})
         self.assertEqual(response2.status_code, 200)
+
+    def _csv(self, user, params=None):
+        self._login(user, self.c1)
+        response = self.client.get(reverse("core:actividad_export_csv"), params or {})
+        content = response.content.decode("utf-8-sig")
+        return response, list(csv.reader(io.StringIO(content)))
+
+    def test_export_csv_admin_y_comite(self):
+        self._visita(nombre="María", con_estacionamiento=True, excedido=True)
+        for user in (self.admin, self.comite):
+            response, filas = self._csv(user)
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response.content.startswith(b"\xef\xbb\xbf"))
+            self.assertIn("text/csv", response["Content-Type"])
+            self.assertIn("attachment;", response["Content-Disposition"])
+            self.assertEqual(filas[0][2], "Visitante")
+            nombres = [f[2] for f in filas[1:]]
+            self.assertIn("María", nombres)
+            self.assertNotIn("EXPORTACION_CSV_ACTIVIDAD", str(filas))
+
+    def test_export_csv_respeta_filtros_y_sin_paginacion(self):
+        for i in range(30):
+            self._visita(nombre=f"Visitante {i:02d}")
+        response, filas = self._csv(self.admin, {"q": "Visitante 07"})
+        self.assertEqual(response.status_code, 200)
+        nombres = [f[2] for f in filas[1:]]
+        self.assertEqual(nombres, ["Visitante 07"])
+
+    def test_export_csv_sanitiza_injection(self):
+        self._visita(nombre="=CMD|'/c calc'!A1")
+        response, filas = self._csv(self.admin)
+        nombres = [f[2] for f in filas[1:]]
+        self.assertIn("'=CMD|'/c calc'!A1", nombres)
+
+    def test_export_csv_anti_idor_y_rbac(self):
+        self._visita(nombre="De Otro Condominio", unidad=self.unidad_b)
+        response, filas = self._csv(self.admin)
+        self.assertNotIn("De Otro Condominio", [f[2] for f in filas[1:]])
+
+        self._login(self.conserje, self.c1)
+        self.assertEqual(self.client.get(reverse("core:actividad_export_csv")).status_code, 403)
+        self._login(self.residente, self.c1)
+        self.assertEqual(self.client.get(reverse("core:actividad_export_csv")).status_code, 403)

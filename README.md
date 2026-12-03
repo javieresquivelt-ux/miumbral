@@ -185,6 +185,10 @@ Todos los endpoints requieren sesión autenticada + `condominio_activo` válido.
 | `GET` | `/conserjeria/api/unidad/<id>/preautorizacion/?rut=` | ADMIN, CONSERJE | Pre-autorización vigente en vivo (unidad + RUT + hoy). |
 | `GET` | `/conserjeria/api/visitante/?rut=` | ADMIN, CONSERJE | Visitante frecuente dentro de la ventana de retención (RUT/QR). |
 
+### Exportación y trazabilidad
+
+La vista **Actividad** (`/admin-edificio/actividad/`, ADMIN y COMITE) muestra el historial de visitas y la bitácora de eventos. El botón **Exportar CSV** (`/admin-edificio/actividad/exportar-csv/`) descarga las visitas filtradas con BOM UTF-8 (compatible con Excel en español), sanitización anti-CSV-Injection y registro en `AuditLog`.
+
 ### Mantenedor de estacionamientos (solo ADMIN)
 
 | Método | Ruta | Descripción |

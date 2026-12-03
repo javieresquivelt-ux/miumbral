@@ -10,9 +10,16 @@
 </a>
 {% endif %}
 
-<div class="mb-6">
-  <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Actividad y trazabilidad</h1>
-  <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ request.condominio_activo.nombre }} — visitas, estacionamientos y eventos.</p>
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Actividad y trazabilidad</h1>
+    <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ request.condominio_activo.nombre }} — visitas, estacionamientos y eventos.</p>
+  </div>
+  <a href="{% url 'core:actividad_export_csv' %}{% if querystring_filtros %}?{{ querystring_filtros }}{% endif %}"
+     class="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 14a1 1 0 0 1 1 1v2h12v-2a1 1 0 1 1 2 0v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Zm11.707-7.707a1 1 0 0 0-1.414 0L10 9.586V3a1 1 0 1 0-2 0v6.586L6.707 7.293a1 1 0 0 0-1.414 1.414l4 4a1 1 0 0 0 1.414 0l4-4a1 1 0 0 0 0-1.414Z" clip-rule="evenodd"/></svg>
+    Exportar CSV
+  </a>
 </div>
 
 <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
