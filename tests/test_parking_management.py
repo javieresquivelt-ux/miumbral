@@ -5,9 +5,10 @@ from django.test import TestCase
 from django.urls import reverse
 
 from apps.accounts.models import MembresiaCondominio
+from apps.core.forms import CondominioConfigForm
 from apps.core.models import AuditLog, Condominio
 from apps.parking.models import Estacionamiento
-from apps.parking.services import capacidad_operativa, cupos_libres
+from apps.parking.services import capacidad_operativa, capacidad_total, cupos_libres
 
 User = get_user_model()
 
@@ -86,30 +87,31 @@ class ParkingManagementTests(TestCase):
         self.assertEqual(espacio.motivo, "")
 
     def test_bloqueo_estructural_descuenta_capacidad_y_se_revierte(self):
-        espacio = Estacionamiento.objects.create(
-            condominio=self.c1, numero="V-04", bloqueado=True, motivo="mantención"
+        for n in range(10):
+            Estacionamiento.objects.create(condominio=self.c1, numero=f"V-{n + 1:02d}")
+        espacio = Estacionamiento.objects.filter(numero="V-04").update(
+            bloqueado=True, motivo="mantención"
         )
         self.assertEqual(capacidad_operativa(self.c1), 9)
         self.assertEqual(cupos_libres(self.c1), 9)
 
-        espacio.bloqueado = False
-        espacio.motivo = ""
-        espacio.save(update_fields=["bloqueado", "motivo"])
+        Estacionamiento.objects.filter(numero="V-04").update(bloqueado=False, motivo="")
         self.assertEqual(capacidad_operativa(self.c1), 10)
         self.assertEqual(cupos_libres(self.c1), 10)
 
     def test_api_status_refleja_bloqueo_estructural(self):
         from rest_framework.test import APIClient
 
-        Estacionamiento.objects.create(
-            condominio=self.c1, numero="V-05", bloqueado=True, motivo="ascensor"
-        )
+        for n in range(10):
+            Estacionamiento.objects.create(condominio=self.c1, numero=f"V-{n + 1:02d}")
+        Estacionamiento.objects.filter(numero="V-05").update(bloqueado=True, motivo="ascensor")
         client = APIClient()
         client.login(username="adminA", password="pass12345")
         session = client.session
         session["condominio_id"] = self.c1.id
         session.save()
         data = client.get(reverse("parking:status")).json()
+        self.assertEqual(data["capacidad_total"], 10)
         self.assertEqual(data["capacidad_operativa"], 9)
         self.assertEqual(data["cupos_libres"], 9)
 
@@ -142,3 +144,36 @@ class ParkingManagementTests(TestCase):
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 Estacionamiento.objects.create(condominio=self.c1, numero="V-07")
+
+    def test_capacidad_total_derive_del_inventario(self):
+        self.assertEqual(capacidad_total(self.c1), 10)  # fallback sin espacios
+        for n in range(12):
+            Estacionamiento.objects.create(condominio=self.c1, numero=f"V-{n + 1:02d}")
+        self.assertEqual(capacidad_total(self.c1), 12)
+        self.assertEqual(capacidad_operativa(self.c1), 12)
+        self.assertEqual(cupos_libres(self.c1), 12)
+
+        Estacionamiento.objects.filter(numero="V-01").update(bloqueado=True, motivo="mantención")
+        self.assertEqual(capacidad_total(self.c1), 12)
+        self.assertEqual(capacidad_operativa(self.c1), 11)
+        self.assertEqual(cupos_libres(self.c1), 11)
+
+    def test_api_status_toma_total_del_inventario(self):
+        from rest_framework.test import APIClient
+
+        for n in range(12):
+            Estacionamiento.objects.create(condominio=self.c1, numero=f"V-{n + 1:02d}")
+        client = APIClient()
+        client.login(username="adminA", password="pass12345")
+        session = client.session
+        session["condominio_id"] = self.c1.id
+        session.save()
+        data = client.get(reverse("parking:status")).json()
+        self.assertEqual(data["capacidad_total"], 12)
+        self.assertEqual(data["capacidad_operativa"], 12)
+
+    def test_config_form_no_expone_capacidad(self):
+        self.assertNotIn("capacidad_estacionamientos_total", CondominioConfigForm.Meta.fields)
+        self._login(self.admin, self.c1)
+        response = self.client.get(reverse("core:configuracion"))
+        self.assertNotIn('name="capacidad_estacionamientos_total"', response.content.decode())

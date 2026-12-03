@@ -23,7 +23,7 @@ const ICONS = {
   ),
 }
 
-export default function ParkingStatsHeader({ status, onMaintenance }) {
+export default function ParkingStatsHeader({ status }) {
   if (!status) return <div className="panel">Cargando estado de estacionamientos…</div>
 
   const ocupacion = status.capacidad_operativa > 0
@@ -45,12 +45,6 @@ export default function ParkingStatsHeader({ status, onMaintenance }) {
     <div className="panel">
       <div className="panel-header">
         <h2>Estacionamientos de visita</h2>
-        <button className="btn btn-secondary" onClick={onMaintenance}>
-          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M10.5 20a1.5 1.5 0 0 0 3 0v-6.6l5.2-3.1a1.5 1.5 0 1 0-1.5-2.6L12 10.7 6.8 7.7a1.5 1.5 0 1 0-1.5 2.6l5.2 3.1V20Z" />
-          </svg>
-          Ajustar mantención
-        </button>
       </div>
 
       <div className="stats-cards">

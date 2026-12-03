@@ -316,3 +316,8 @@
     6. **Tests:** `tests/test_parking_management.py` (CRUD ADMIN, unicidad, motivo obligatorio, impacto en `capacidad_operativa` y `/api/v1/parking/status/`, validación `numero_box` bloqueado, 404 anti-IDOR y 403 para CONSERJE/COMITE/RESIDENTE).
   - **Criterio de aceptación:** `makemigrations --check --dry-run`, `python manage.py check` y `python manage.py test` pasan al 100%.
   - **Commit:** `feat(parking): add ADMIN-only parking space CRUD with maintenance block tracking`
+
+- [x] **7.21 Inventario de estacionamientos como fuente de verdad de la capacidad**
+  - **Archivos:** `apps/parking/{services,api_views}.py`, `apps/core/forms.py`, `templates/admin_edificio/configuracion.html`, `frontend/src/{App.jsx,components/ParkingStatsHeader.jsx}`, `frontend/src/components/MaintenanceModal.jsx` (eliminado), `tests/test_parking_management.py`
+  - **Decisiones confirmadas:** (1) `capacidad_total()` deriva del `count()` de `Estacionamiento` cuando hay filas, con fallback a `Condominio.capacidad_estacionamientos_total` cuando no hay; (2) el campo `capacidad_estacionamientos_total` desaparece del formulario de Configuración; (3) los espacios bloqueados siguen contando en Totales y descontándose de Operativos/Libres; (4) se elimina el botón "Ajustar mantención" y el modal de la consola React (el bloqueo temporal se gestiona en el mantenedor).
+  - **Criterio de aceptación:** `makemigrations --check`, `check` y `test` (96 tests) pasan al 100%; `npm run build` regenera el bundle.

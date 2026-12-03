@@ -2,13 +2,11 @@ import { useState, useEffect, useCallback } from 'react'
 import { apiFetch } from './api/client'
 import ParkingStatsHeader from './components/ParkingStatsHeader'
 import ActiveVisitsTable from './components/ActiveVisitsTable'
-import MaintenanceModal from './components/MaintenanceModal'
 
 export default function App() {
   const [status, setStatus] = useState(null)
   const [visits, setVisits] = useState([])
   const [error, setError] = useState(null)
-  const [showMaintenance, setShowMaintenance] = useState(false)
 
   const loadData = useCallback(async () => {
     try {
@@ -39,19 +37,11 @@ export default function App() {
     }
   }
 
-  const handleMaintenanceSaved = () => {
-    setShowMaintenance(false)
-    loadData()
-  }
-
   return (
     <div>
       {error && <div className="banner-error">Error: {error}</div>}
-      <ParkingStatsHeader status={status} onMaintenance={() => setShowMaintenance(true)} />
+      <ParkingStatsHeader status={status} />
       <ActiveVisitsTable visits={visits} onCheckout={handleCheckout} />
-      {showMaintenance && (
-        <MaintenanceModal onClose={() => setShowMaintenance(false)} onSaved={handleMaintenanceSaved} />
-      )}
     </div>
   )
 }

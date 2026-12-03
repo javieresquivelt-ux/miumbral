@@ -50,7 +50,7 @@ flowchart LR
 
 > Restricción de stack: no se usan HTMX, Alpine.js, Celery ni Redis.
 
-> **Capacidad de estacionamientos:** la consola React lee `capacidad_operativa` y `cupos_libres` de la API. De esa capacidad se descuentan de forma **aditiva** los espacios `Estacionamiento.bloqueado=True` (mantenedor ADMIN, bloqueo estructural por espacio) y la suma de `BloqueoEstacionamiento` activos (bloqueo temporal de conserjería). Ambos mecanismos no deben solaparse sobre el mismo espacio físico.
+> **Capacidad de estacionamientos:** el **mantenedor de estacionamientos es la fuente de verdad**: `capacidad_total` es el número de espacios registrados (si no hay ninguno, se usa el valor histórico de `Condominio.capacidad_estacionamientos_total` como fallback, ya expuesto en la configuración). La consola React lee `capacidad_total`, `capacidad_operativa` y `cupos_libres` de la API. De la capacidad se descuentan de forma **aditiva** los espacios `Estacionamiento.bloqueado=True` (bloqueo estructural por espacio) y la suma de `BloqueoEstacionamiento` activos (bloqueo temporal de conserjería). Los espacios bloqueados cuentan en **Totales** y se descuentan de **Operativos/Libres**. Ambos mecanismos no deben solaparse sobre el mismo espacio físico.
 
 ---
 
@@ -254,7 +254,7 @@ curl -I https://miumbral.cl/login/
 | :--- | :--- | :--- |
 | 0:00–0:30 | Contexto | Problema del cuaderno físico; propuesta MiUmbral + Ley 21.442. |
 | 0:30–1:00 | Login `admin` | Autenticación única y **selector de comunidad** (multi-comunidad). |
-| 1:00–1:30 | Admin | Configura capacidad/`meses_retencion_datos`; mantenedores de torres/unidades/residentes y de **estacionamientos** (bloqueo estructural por espacio). |
+| 1:00–1:30 | Admin | Configura `meses_retencion_datos`; mantenedores de torres/unidades/residentes y de **estacionamientos** (la cantidad de espacios define la capacidad total; bloqueo estructural por espacio). |
 | 1:30–2:00 | Login `residente.parque` | Crea una **pre-autorización** para su visita. |
 | 2:00–3:00 | Login `conserje.parque` | Consola React: estacionamientos en tiempo real, temporizador 4h (verde/amarillo/rojo) y bloqueo por mantención. |
 | 3:00–3:45 | Conserje → nueva visita | Registro *keyboard-first* (F2/F3), validación RUT Módulo 11, validación telefónica cruzada, **detección en vivo de pre-autorización** (banner verde) y **autocompletado de visitante frecuente** (RUT/QR). |

@@ -17,6 +17,18 @@ from django.db.models import Sum
 from .models import BloqueoEstacionamiento, Estacionamiento, EstacionamientoVisita
 
 
+def capacidad_total(condominio) -> int:
+    """Capacidad total del condominio.
+
+    El mantenedor de estacionamientos es la fuente de verdad: si hay espacios
+    registrados, el total es la cantidad de espacios (incluidos los bloqueados,
+    que se descuentan de la capacidad operativa). Si no hay espacios yet,
+    se usa ``Condominio.capacidad_estacionamientos_total`` como fallback.
+    """
+    espacios = Estacionamiento.objects.filter(condominio=condominio).count()
+    return espacios if espacios > 0 else condominio.capacidad_estacionamientos_total
+
+
 def capacidad_operativa(condominio) -> int:
     """Capacidad total menos bloqueos estructurales y temporales (aditivos)."""
     bloqueos_temporales = (
@@ -30,9 +42,7 @@ def capacidad_operativa(condominio) -> int:
     ).count()
     return max(
         0,
-        condominio.capacidad_estacionamientos_total
-        - bloqueos_temporales
-        - bloqueos_estructurales,
+        capacidad_total(condominio) - bloqueos_temporales - bloqueos_estructurales,
     )
 
 

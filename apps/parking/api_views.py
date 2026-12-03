@@ -15,7 +15,7 @@ from apps.core.services import registrar_audit_log
 
 from .models import BloqueoEstacionamiento
 from .serializers import BloqueoEstacionamientoSerializer
-from .services import capacidad_operativa, cupos_libres, estacionamientos_ocupados
+from .services import capacidad_operativa, capacidad_total, cupos_libres, estacionamientos_ocupados
 
 
 class ParkingStatusView(APIView):
@@ -23,7 +23,7 @@ class ParkingStatusView(APIView):
 
     def get(self, request):
         condominio = request.condominio_activo
-        total = condominio.capacidad_estacionamientos_total
+        total = capacidad_total(condominio)
         operativa = capacidad_operativa(condominio)
         data = {
             "condominio_id": condominio.id,

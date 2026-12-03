@@ -16,7 +16,7 @@ INPUT_CLASSES = (
 class CondominioConfigForm(forms.ModelForm):
     class Meta:
         model = Condominio
-        fields = ["capacidad_estacionamientos_total", "meses_retencion_datos"]
+        fields = ["meses_retencion_datos"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
