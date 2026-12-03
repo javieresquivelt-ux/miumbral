@@ -283,3 +283,14 @@
     5. Tests: match dentro de retención, exclusión fuera de plazo o anonimizadas, extracción desde QR y aislamiento entre condominios.
   - **Criterio de aceptación:** `makemigrations --check --dry-run`, `python manage.py check` y `python manage.py test` pasan al 100%.
   - **Commit:** `feat(visits): autocomplete frequent visitor data by RUT/QR within retention window`
+
+- [x] **7.18 Flujo Unificado de Residentes (Unidades = Alta, Usuarios = Equipo + Acceso Residentes)**
+  - **Archivos:** `apps/accounts/{forms,views,urls}.py`, `apps/units/forms.py`, `templates/admin_edificio/{usuarios_list,usuario_form,residente_acceso_form}.html`, `templates/units/object_form.html`, `tests/{test_accounts_management,test_residente_account}.py`
+  - **Decisiones confirmadas (Planificador ↔ Ejecutor):**
+    1. **Flujo único:** `UsuarioMembresiaForm` y `MembresiaRolForm` quedan exclusivamente para `ADMIN`, `CONSERJE`, `COMITE` (sin `RESIDENTE` ni `residente_vincular`). Toda gestión de acceso/edición de residentes en `Usuarios` va a `ResidenteHabilitarAccesoView` (con `get_object_or_404(Residente, pk=..., unidad__torre__condominio=request.condominio_activo)`).
+    2. **Check preseleccionado en creación:** En `ResidenteForm` (`Unidades`), `crear_acceso_portal` tiene `initial=True` al crear (`self.instance.pk is None`), y `initial=False` al editar un residente sin cuenta (para poder editar su teléfono sin fricción). Añadir pista `"Desmarca para alta rápida (solo teléfono)"`.
+    3. **Tabla unificada (`filas`) y filtros en `UsuariosListView`:** Construir `filas` combinando `MembresiaCondominio` del condominio + `Residente` con `user__isnull=True` del condominio. Soportar `q` (también sobre `nombre_completo`, `telefono_principal`, `unidad__numero`, `unidad__torre__nombre`), `rol=RESIDENTE` (ambas fuentes) y `estado=sin_acceso` (además de `activo`/`inactivo`).
+    4. **Habilitar acceso con `username` nuevo:** `ResidenteHabilitarAccesoView` exige `username` nuevo (rechaza duplicados) y en `transaction.atomic()` crea `User`, `MembresiaCondominio(rol=RESIDENTE, activo=True)`, vincula `residente.user` y registra `AuditLog`; si el residente ya tiene cuenta, permite editar sus datos y activar/desactivar su membresía `RESIDENTE`.
+    5. **7.13 intacto:** `ResidenteDeleteView.form_valid` sigue desactivando la membresía al eliminar el último departamento.
+  - **Criterio de aceptación:** `makemigrations --check --dry-run`, `python manage.py check` y `python manage.py test` pasan al 100%.
+  - **Commit:** `feat(accounts): unify resident creation in Unidades and resident access management in Usuarios`
