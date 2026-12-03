@@ -206,37 +206,34 @@ La vista **Actividad** (`/admin-edificio/actividad/`, ADMIN y COMITE) muestra el
 
 ## 8. Despliegue en Producción (VPS Hostinger)
 
-URL pública: `https://miumbral.cl` (temporal: `https://cystec.cloud`).
+URL pública: `https://umbral.soldevai.com`.
+
+El contenedor `nginx` de MiUmbral se expone únicamente en `127.0.0.1:8020` para coexistir sin conflictos con el Nginx principal del VPS (puertos `80`/`443`). El `Dockerfile` es multi-stage (compila `frontend/` con Node 20 dentro del build).
 
 ### Checklist de despliegue HTTPS
 
 ```bash
 # 1. Variables de entorno reales en el VPS (crear .env, nunca versionar)
-#    SECRET_KEY=<generar secreto largo>
+#    MIUMBRAL_PORT=8020
 #    DEBUG=False
-#    ALLOWED_HOSTS=miumbral.cl,cystec.cloud
-#    CSRF_TRUSTED_ORIGINS=https://miumbral.cl,https://cystec.cloud
+#    SECRET_KEY=<generar secreto largo>
+#    ALLOWED_HOSTS=umbral.soldevai.com
+#    CSRF_TRUSTED_ORIGINS=https://umbral.soldevai.com
 #    POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD (credenciales seguras)
 
-# 2. Compilar el frontend ANTES de construir la imagen
-cd frontend && npm install && npm run build && cd ..
-
-# 3. Construir e iniciar el stack (sin el override de desarrollo)
+# 2. Construir e iniciar el stack (sin el override de desarrollo)
 docker compose -f docker-compose.yml up -d --build
-#    El entrypoint ejecuta migrate + collectstatic automáticamente.
+#    Compila React/Vite en Docker y el entrypoint ejecuta migrate + collectstatic.
 
-# 4. Poblar datos de demostración
+# 3. Poblar datos de demostración (o crear superusuario limpio)
 docker compose -f docker-compose.yml exec web python manage.py seed_demo_data
 
-# 5. Certificado SSL con Let's Encrypt (webroot; requiere el HTTP de nginx activo)
-docker compose -f docker-compose.yml run --rm certbot ...
+# 4. Configurar Virtual Host en el Nginx del sistema (/etc/nginx/sites-available/umbral.soldevai.com)
+#    haciendo proxy_pass a http://127.0.0.1:8020 y emitir SSL con Certbot:
+#    sudo certbot --nginx -d umbral.soldevai.com
 
-# 6. Activar el bloque HTTPS de docker/nginx/default.conf
-#    (descomentar la sección `server { listen 443 ssl ... }`) y:
-docker compose -f docker-compose.yml restart nginx
-
-# 7. Verificación final
-curl -I https://miumbral.cl/login/
+# 5. Verificación final
+curl -I https://umbral.soldevai.com/login/
 ```
 
 ### Seguridad en producción
