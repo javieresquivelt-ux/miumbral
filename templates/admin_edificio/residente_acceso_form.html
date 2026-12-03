@@ -12,7 +12,7 @@
   <h1 class="mb-1 text-xl font-bold text-slate-900 dark:text-white">
     {% if tiene_cuenta %}Editar acceso de {{ residente.nombre_completo }}{% else %}Habilitar acceso de {{ residente.nombre_completo }}{% endif %}
   </h1>
-  <p class="mb-6 text-sm text-slate-500 dark:text-slate-400">
+  <p class="mb-6 text-sm text-slate-600 dark:text-slate-400">
     {{ residente.unidad.torre.nombre }} - {{ residente.unidad.numero }}
   </p>
 
@@ -35,7 +35,7 @@
           <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">{{ field.label }}</label>
           {{ field }}
         {% endif %}
-        {% if field.help_text %}<p class="mt-1 text-xs text-slate-400 dark:text-slate-500">{{ field.help_text }}</p>{% endif %}
+        {% if field.help_text %}<p class="mt-1 text-xs text-slate-600 dark:text-slate-500">{{ field.help_text }}</p>{% endif %}
         {% include "includes/field_errors.html" %}
       </div>
     {% endfor %}

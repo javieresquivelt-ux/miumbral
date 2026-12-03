@@ -166,6 +166,12 @@ class AccountsManagementTests(TestCase):
         self.assertNotIn("adminB", content)
         self.assertNotIn("adminA", content)
 
+    def test_columna_unidad_solo_residentes(self):
+        self._login(self.admin_a, self.c1)
+        response = self.client.get(reverse("core:usuarios"))
+        content = response.content.decode()
+        self.assertNotIn("Sin unidad", content)
+
     def test_usuario_create_solo_roles_operativos(self):
         self._login(self.admin_a, self.c1)
         response = self.client.get(reverse("core:usuario_create"))

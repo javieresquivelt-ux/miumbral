@@ -16,7 +16,7 @@
     <img src="{% static 'img/logo-mark.svg' %}" alt="MiUmbral" class="h-10 w-10">
     <div>
       <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Selecciona una comunidad</h1>
-      <p class="text-sm text-slate-500 dark:text-slate-400">Tienes acceso a más de un condominio.</p>
+      <p class="text-sm text-slate-600 dark:text-slate-400">Tienes acceso a más de un condominio.</p>
     </div>
   </div>
 
@@ -33,14 +33,14 @@
             </span>
             <span>
               <span class="block font-semibold text-slate-900 dark:text-white">{{ membresia.condominio.nombre }}</span>
-              <span class="block text-sm text-slate-500 dark:text-slate-400">{{ membresia.get_rol_display }}</span>
+              <span class="block text-sm text-slate-600 dark:text-slate-400">{{ membresia.get_rol_display }}</span>
             </span>
           </span>
-          <svg class="h-5 w-5 text-slate-400 transition group-hover:translate-x-1 group-hover:text-emerald-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.168 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z" clip-rule="evenodd"/></svg>
+          <svg class="h-5 w-5 text-slate-600 transition group-hover:translate-x-1 group-hover:text-emerald-500 dark:text-slate-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.168 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z" clip-rule="evenodd"/></svg>
         </button>
       </form>
     {% empty %}
-      <p class="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400">
+      <p class="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400">
         No tienes membresías activas.
       </p>
     {% endfor %}

@@ -26,7 +26,7 @@
         <div class="{% if field.errors %}field-error{% endif %}">
           <label class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">{{ field.label }}</label>
           {{ field }}
-          {% if field.help_text %}<p class="mt-1 text-xs text-slate-400 dark:text-slate-500">{{ field.help_text }}</p>{% endif %}
+          {% if field.help_text %}<p class="mt-1 text-xs text-slate-600 dark:text-slate-500">{{ field.help_text }}</p>{% endif %}
           {% include "includes/field_errors.html" %}
         </div>
       {% endif %}

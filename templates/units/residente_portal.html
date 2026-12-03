@@ -13,7 +13,7 @@
         {% for unidad in unidades %}
           <li class="rounded-lg bg-slate-50 px-3 py-2 dark:bg-slate-900/40">{{ unidad.torre.nombre }} — {{ unidad.numero }} ({{ unidad.get_tipo_display }})</li>
         {% empty %}
-          <li class="text-slate-400">No hay unidades asociadas a tu usuario.</li>
+          <li class="text-slate-600 dark:text-slate-400">No hay unidades asociadas a tu usuario.</li>
         {% endfor %}
       </ul>
     </section>
@@ -34,7 +34,7 @@
           <button type="submit" class="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600">Guardar</button>
         </form>
       {% empty %}
-        <p class="text-sm text-slate-400">Sin residentes vinculados.</p>
+        <p class="text-sm text-slate-600 dark:text-slate-400">Sin residentes vinculados.</p>
       {% endfor %}
     </section>
 
@@ -55,7 +55,7 @@
           <div class="{% if field.errors %}field-error{% endif %}">
             <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">{{ field.label }}</label>
             {{ field }}
-            {% if field.help_text %}<p class="mt-1 text-xs text-slate-400 dark:text-slate-500">{{ field.help_text }}</p>{% endif %}
+            {% if field.help_text %}<p class="mt-1 text-xs text-slate-600 dark:text-slate-500">{{ field.help_text }}</p>{% endif %}
             {% include "includes/field_errors.html" %}
           </div>
         {% endfor %}
@@ -72,10 +72,10 @@
         {% for pre in pre_autorizaciones %}
           <li class="flex flex-col gap-1 rounded-lg bg-slate-50 px-3 py-2 dark:bg-slate-900/40 sm:flex-row sm:items-center sm:justify-between">
             <span>{{ pre.nombre_visitante }} ({{ pre.rut_visitante }}) — {{ pre.fecha_programada|date:"d/m/Y" }}</span>
-            {% if pre.utilizada %}<span class="rounded-full bg-slate-200 px-2 py-0.5 text-xs text-slate-500 dark:bg-slate-700 dark:text-slate-300">usada</span>{% endif %}
+            {% if pre.utilizada %}<span class="rounded-full bg-slate-200 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-700 dark:text-slate-300">usada</span>{% endif %}
           </li>
         {% empty %}
-          <li class="text-slate-400">Sin pre-autorizaciones.</li>
+          <li class="text-slate-600 dark:text-slate-400">Sin pre-autorizaciones.</li>
         {% endfor %}
       </ul>
     </section>
@@ -86,10 +86,10 @@
         {% for visita in visitas %}
           <li class="flex flex-col gap-1 rounded-lg bg-slate-50 px-3 py-2 dark:bg-slate-900/40 sm:flex-row sm:items-center sm:justify-between">
             <span>{{ visita.nombre_visitante }}</span>
-            <span class="text-slate-500 dark:text-slate-400">{{ visita.fecha_ingreso|date:"d/m/Y H:i" }} · {{ visita.get_tipo_visita_display }}</span>
+            <span class="text-slate-600 dark:text-slate-400">{{ visita.fecha_ingreso|date:"d/m/Y H:i" }} · {{ visita.get_tipo_visita_display }}</span>
           </li>
         {% empty %}
-          <li class="text-slate-400">Sin visitas registradas.</li>
+          <li class="text-slate-600 dark:text-slate-400">Sin visitas registradas.</li>
         {% endfor %}
       </ul>
     </section>

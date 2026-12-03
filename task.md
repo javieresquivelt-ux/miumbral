@@ -294,3 +294,13 @@
     5. **7.13 intacto:** `ResidenteDeleteView.form_valid` sigue desactivando la membresía al eliminar el último departamento.
   - **Criterio de aceptación:** `makemigrations --check --dry-run`, `python manage.py check` y `python manage.py test` pasan al 100%.
   - **Commit:** `feat(accounts): unify resident creation in Unidades and resident access management in Usuarios`
+
+- [x] **7.19 Mejora de Contraste Tipográfico en Modo Claro (WCAG AA)**
+  - **Archivos:** `templates/{base.html,admin_edificio/*,units/*,conserjeria/*,comite/*,accounts/*}`, `apps/{accounts,units,visits,core}/forms.py`, `frontend/src/index.css`, `static/frontend/`
+  - **Detalle:**
+    1. En templates Django, reemplazar textos pálidos en claro (`text-slate-400` sin variante `dark:`) por `text-slate-600 dark:text-slate-400`, celdas/labels a `text-slate-700 dark:text-slate-300` y encabezados `thead` a `text-slate-600 dark:text-slate-300`, manteniendo intacta la apariencia del modo oscuro.
+    2. En `INPUT_CLASSES` de `forms.py`, usar `placeholder-slate-500 dark:placeholder-slate-400`.
+    3. En `frontend/src/index.css`, ajustar el color de texto secundario en modo claro a `#475569` y recompilar con `npm run build`.
+    4. En `usuarios_list.html`, mostrar `—` en la columna Unidad para roles operativos (`ADMIN`, `CONSERJE`, `COMITE`) y el badge `Sin unidad` solo para `RESIDENTE` sin unidad.
+  - **Criterio de aceptación:** `npm run build`, `python manage.py check` y `python manage.py test` (82 tests OK) pasan; verificación visual en Claro y Oscuro.
+  - **Commit:** `fix(ui): improve light mode typography contrast and operational unit column`
