@@ -68,9 +68,13 @@ class ComiteAuditoriaView(LoginRequiredMixin, RoleRequiredMixin, View):
 
 
 class AdminActividadVisitasView(LoginRequiredMixin, RoleRequiredMixin, View):
-    """Trazabilidad completa de visitas, estacionamientos y eventos (solo ADMIN)."""
+    """Trazabilidad completa de visitas, estacionamientos y eventos.
 
-    roles_permitidos = ["ADMIN"]
+    Accesible por ADMIN y COMITE en modo estrictamente de solo lectura
+    (la vista solo implementa ``get``).
+    """
+
+    roles_permitidos = ["ADMIN", "COMITE"]
     template_name = "admin_edificio/actividad_visitas.html"
     page_size = 25
 

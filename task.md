@@ -337,3 +337,13 @@
     5. **Include compartido + Responsive + Claro/Oscuro:** Extraer `templates/includes/audit_log_list.html` (usado en `auditoria.html` y `actividad_visitas.html`), dropdown `accion_log` dinámico desde `AuditLog.objects.filter(condominio=...).values_list("accion", flat=True).distinct()`, tarjetas `md:hidden` + tabla `hidden md:block overflow-x-auto`, contraste WCAG AA y resaltado rojo en Claro/Oscuro.
   - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%.
   - **Commit:** `feat(audit): add ADMIN-only responsive visit and parking activity log with overdue highlighting`
+
+- [x] **7.24 Habilitar acceso de solo lectura al módulo de Actividad para rol `COMITE`**
+  - **Archivos:** `apps/core/views.py`, `templates/base.html`, `templates/admin_edificio/actividad_visitas.html`, `templates/comite/auditoria.html`, `tests/test_audit_history.py`
+  - **Detalle:**
+    1. Ampliar `roles_permitidos = ["ADMIN", "COMITE"]` en `AdminActividadVisitasView` (manteniendo solo `GET`; `CONSERJE` y `RESIDENTE` siguen con `403`).
+    2. Añadir enlace `Actividad` en el navbar de `COMITE` en `templates/base.html` y enlace directo desde `templates/comite/auditoria.html`.
+    3. En `actividad_visitas.html`, apuntar `← Volver` a `core:auditoria` cuando el rol es `COMITE` y a `core:configuracion` cuando es `ADMIN`.
+    4. Actualizar `tests/test_audit_history.py` (200 GET / 405 POST para `COMITE`, 403 para `CONSERJE`/`RESIDENTE`).
+  - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%.
+  - **Commit:** `feat(audit): grant read-only activity log access to COMITE role`

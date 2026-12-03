@@ -3,7 +3,12 @@
 {% block title %}Actividad y trazabilidad — MiUmbral{% endblock %}
 
 {% block content %}
-<a href="{% url 'core:configuracion' %}" data-back-url="{% url 'core:configuracion' %}" class="back-link mb-4">
+{% if request.membresia_activa.rol == 'COMITE' %}
+  {% url 'core:auditoria' as back_url %}
+{% else %}
+  {% url 'core:configuracion' as back_url %}
+{% endif %}
+<a href="{{ back_url }}" data-back-url="{{ back_url }}" class="back-link mb-4">
   <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>
   Volver
 </a>

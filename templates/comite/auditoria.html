@@ -17,7 +17,10 @@
 </div>
 
 <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-800/60">
-  <h2 class="mb-3 text-lg font-semibold text-slate-900 dark:text-white">Bitácora de eventos</h2>
+  <div class="mb-3 flex items-center justify-between gap-3">
+    <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Bitácora de eventos</h2>
+    <a href="{% url 'core:actividad_visitas' %}" class="text-sm font-medium text-sky-600 hover:text-sky-700 dark:text-sky-400">Ver actividad detallada de visitas y excesos →</a>
+  </div>
   {% include "includes/audit_log_list.html" %}
 </section>
 {% endblock %}

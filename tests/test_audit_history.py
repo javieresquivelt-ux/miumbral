@@ -105,9 +105,14 @@ class AuditHistoryTests(TestCase):
         self.assertNotIn("De Otro Condominio", response.content.decode())
 
     def test_rbac(self):
-        for user in (self.conserje, self.comite, self.residente):
+        for user in (self.conserje, self.residente):
             self._login(user, self.c1)
             self.assertEqual(self.client.get(reverse("core:actividad_visitas")).status_code, 403)
+
+    def test_comite_lee_actividad_y_post_405(self):
+        self._login(self.comite, self.c1)
+        self.assertEqual(self.client.get(reverse("core:actividad_visitas")).status_code, 200)
+        self.assertEqual(self.client.post(reverse("core:actividad_visitas")).status_code, 405)
 
     def test_comite_mantiene_acceso_y_admin_bloqueado(self):
         self._login(self.comite, self.c1)
