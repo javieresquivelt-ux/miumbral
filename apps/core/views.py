@@ -1,4 +1,4 @@
-"""Vistas del núcleo: healthcheck, panel Comité (solo lectura), Admin y actividad."""
+"""Vistas del núcleo: healthcheck, configuración Admin y actividad/trazabilidad."""
 
 from datetime import datetime
 from urllib.parse import urlencode
@@ -46,25 +46,6 @@ class AdminConfiguracionView(LoginRequiredMixin, RoleRequiredMixin, View):
             )
             return redirect("core:configuracion")
         return render(request, self.template_name, {"form": form})
-
-
-class ComiteAuditoriaView(LoginRequiredMixin, RoleRequiredMixin, View):
-    roles_permitidos = ["COMITE"]
-    template_name = "comite/auditoria.html"
-
-    def get(self, request):
-        condominio = request.condominio_activo
-        context = {
-            "visitas_activas": Visita.objects.filter(
-                unidad__torre__condominio=condominio, fecha_salida__isnull=True
-            ).count(),
-            "visitas_hoy": Visita.objects.filter(
-                unidad__torre__condominio=condominio,
-                fecha_ingreso__date=timezone.localdate(),
-            ).count(),
-            "audit_logs": AuditLog.objects.filter(condominio=condominio).order_by("-timestamp")[:50],
-        }
-        return render(request, self.template_name, context)
 
 
 class AdminActividadVisitasView(LoginRequiredMixin, RoleRequiredMixin, View):
@@ -178,6 +159,13 @@ class AdminActividadVisitasView(LoginRequiredMixin, RoleRequiredMixin, View):
         context = {
             "filas": filas,
             "visitas_page": page,
+            "visitas_activas": Visita.objects.filter(
+                unidad__torre__condominio=condominio, fecha_salida__isnull=True
+            ).count(),
+            "visitas_hoy": Visita.objects.filter(
+                unidad__torre__condominio=condominio,
+                fecha_ingreso__date=timezone.localdate(),
+            ).count(),
             "audit_logs": audit_page,
             "acciones": acciones,
             "filtros": {

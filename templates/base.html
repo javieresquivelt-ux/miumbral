@@ -122,7 +122,6 @@
               <a href="{% url 'conserjeria:consola' %}" class="nav-link {% if request.resolver_match.url_name == 'consola' %}active{% endif %}">Consola</a>
               <a href="{% url 'conserjeria:visita_form' %}" class="nav-link {% if request.resolver_match.url_name == 'visita_form' %}active{% endif %}">Registrar visita</a>
             {% elif request.membresia_activa.rol == 'COMITE' %}
-              <a href="{% url 'core:auditoria' %}" class="nav-link {% if request.resolver_match.url_name == 'auditoria' %}active{% endif %}">Auditoría</a>
               <a href="{% url 'core:actividad_visitas' %}" class="nav-link {% if request.resolver_match.url_name == 'actividad_visitas' %}active{% endif %}">Actividad</a>
             {% elif request.membresia_activa.rol == 'RESIDENTE' %}
               <a href="{% url 'residente:portal' %}" class="nav-link {% if request.resolver_match.url_name == 'portal' %}active{% endif %}">Portal</a>

@@ -114,11 +114,14 @@ class AuditHistoryTests(TestCase):
         self.assertEqual(self.client.get(reverse("core:actividad_visitas")).status_code, 200)
         self.assertEqual(self.client.post(reverse("core:actividad_visitas")).status_code, 405)
 
-    def test_comite_mantiene_acceso_y_admin_bloqueado(self):
-        self._login(self.comite, self.c1)
-        self.assertEqual(self.client.get(reverse("core:auditoria")).status_code, 200)
-        self._login(self.admin, self.c1)
-        self.assertEqual(self.client.get(reverse("core:auditoria")).status_code, 403)
+    def test_comite_login_redirige_a_actividad(self):
+        # Login real (vista de login) para verificar el redirect por rol.
+        response = self.client.post(
+            reverse("accounts:login"),
+            {"username": "comiteA", "password": "pass12345"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("core:actividad_visitas"), response.url)
 
     def test_fecha_invalida_no_rompe(self):
         self._login(self.admin, self.c1)

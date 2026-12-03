@@ -1,4 +1,4 @@
-"""URLs del núcleo (Comité, Admin, gestión de usuarios y healthcheck)."""
+"""URLs del núcleo (Admin, gestión de usuarios, actividad y healthcheck)."""
 
 from django.urls import path
 
@@ -9,7 +9,6 @@ from . import views
 app_name = "core"
 
 urlpatterns = [
-    path("comite/", views.ComiteAuditoriaView.as_view(), name="auditoria"),
     path("admin-edificio/", views.AdminConfiguracionView.as_view(), name="configuracion"),
     path("admin-edificio/actividad/", views.AdminActividadVisitasView.as_view(), name="actividad_visitas"),
     path("admin-edificio/usuarios/", accounts_views.UsuariosListView.as_view(), name="usuarios"),

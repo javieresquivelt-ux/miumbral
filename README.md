@@ -112,10 +112,10 @@ Todos los usuarios demo usan la contraseña **`Miumbral123!`**.
 | :--- | :--- | :--- | :--- |
 | `admin` | ADMIN (multi-comunidad) | Parque Gambino + Mirador Santiago | `/admin-edificio/` |
 | `conserje.parque` | CONSERJE | Parque Gambino | `/conserjeria/consola/` |
-| `comite.parque` | COMITE (solo lectura) | Parque Gambino | `/comite/` |
+| `comite.parque` | COMITE (solo lectura) | Parque Gambino | `/admin-edificio/actividad/` |
 | `residente.parque` | RESIDENTE | Parque Gambino | `/residente/` |
 | `conserje.mirador` | CONSERJE | Mirador Santiago | `/conserjeria/consola/` |
-| `comite.mirador` | COMITE | Mirador Santiago | `/comite/` |
+| `comite.mirador` | COMITE | Mirador Santiago | `/admin-edificio/actividad/` |
 | `residente.mirador` | RESIDENTE | Mirador Santiago | `/residente/` |
 
 ---
@@ -259,7 +259,7 @@ curl -I https://miumbral.cl/login/
 | 2:00–3:00 | Login `conserje.parque` | Consola React: estacionamientos en tiempo real, temporizador 4h (verde/amarillo/rojo) y bloqueo por mantención. |
 | 3:00–3:45 | Conserje → nueva visita | Registro *keyboard-first* (F2/F3), validación RUT Módulo 11, validación telefónica cruzada, **detección en vivo de pre-autorización** (banner verde) y **autocompletado de visitante frecuente** (RUT/QR). |
 | 3:45–4:15 | Checkout | Salida de un vehículo excedido → `tiempo_excedido` marcado; cupo liberado. |
-| 4:15–4:45 | Login `comite.parque` | Panel de auditoría **solo lectura** (métricas + `AuditLog`). |
+| 4:15–4:45 | Login `comite.parque` | Módulo **Actividad** (solo lectura): métricas, historial de visitas, excesos y bitácora `AuditLog`. |
 | 4:45–5:00 | Cierre | `purge_expired_visits` (anonimización Ley 21.442) + suite de tests (`python manage.py test`). |
 
 ---

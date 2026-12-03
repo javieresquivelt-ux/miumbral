@@ -140,10 +140,9 @@ miumbral/
 │   │   ├── object_form.html        # Formulario genérico de CRUD (con alta opcional de cuenta Portal)
 │   │   ├── object_confirm_delete.html
 │   │   └── residente_portal.html
-│   ├── comite/
-│   │   └── auditoria.html          # Solo lectura: métricas, excesos 4h y AuditLog
 │   └── admin_edificio/
 │       ├── configuracion.html      # Parámetros condominio + accesos rápidos
+│       ├── actividad_visitas.html  # Trazabilidad de visitas/excesos + bitácora (ADMIN y COMITE)
 │       ├── usuarios_list.html      # Búsqueda + filtros por rol/estado + columna Unidad
 │       ├── usuario_form.html       # Alta/edición de membresías del equipo operativo
 │       ├── residente_acceso_form.html # Habilitar/editar acceso de residentes

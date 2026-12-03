@@ -25,7 +25,7 @@ User = get_user_model()
 ROL_DASHBOARD_URLS = {
     MembresiaCondominio.Rol.ADMIN: "core:configuracion",
     MembresiaCondominio.Rol.CONSERJE: "conserjeria:consola",
-    MembresiaCondominio.Rol.COMITE: "core:auditoria",
+    MembresiaCondominio.Rol.COMITE: "core:actividad_visitas",
     MembresiaCondominio.Rol.RESIDENTE: "residente:portal",
 }
 

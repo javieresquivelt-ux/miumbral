@@ -347,3 +347,8 @@
     4. Actualizar `tests/test_audit_history.py` (200 GET / 405 POST para `COMITE`, 403 para `CONSERJE`/`RESIDENTE`).
   - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%.
   - **Commit:** `feat(audit): grant read-only activity log access to COMITE role`
+
+- [x] **7.25 Eliminar vista redundante de Auditoría (unificar en Actividad)**
+  - **Archivos:** `apps/core/{views,urls}.py`, `apps/accounts/views.py`, `templates/base.html`, `templates/admin_edificio/actividad_visitas.html`, `templates/comite/auditoria.html` (eliminado), `tests/test_audit_history.py`, `README.md`, `spec.md`
+  - **Detalle:** Se elimina `ComiteAuditoriaView` y la URL `/comite/` (`core:auditoria`) por ser redundante con `AdminActividadVisitasView`. `ROL_DASHBOARD_URLS[COMITE]` pasa a `core:actividad_visitas`. Las métricas "Visitas activas" y "Visitas hoy" se migran como cabecera resumen de `actividad_visitas.html`. El botón "← Volver" se muestra solo para `ADMIN` (para `COMITE`, Actividad es su landing). Navbar de `COMITE` queda con un único enlace "Actividad".
+  - **Criterio de aceptación:** `check`, `makemigrations --check` y `test` (107 tests) pasan al 100%.
