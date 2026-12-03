@@ -326,3 +326,14 @@
   - **Archivos:** `apps/parking/models.py` + `migrations/0003_alter_estacionamientovisita_patente.py`, `apps/visits/views.py`, `frontend/src/components/ActiveVisitsTable.jsx`, `tests/test_visits_flow.py`
   - **Detalle:** (1) `EstacionamientoVisita.patente` pasa a `blank=True` para permitir reservar un box antes de conocer la patente; (2) `VisitaFormView.form_valid` crea la reserva si hay `patente` **o** `numero_box`, valida `cupos_libres` en ese caso y añade `messages.success("Visita de ... registrada · Box ...")`; (3) la tabla React muestra `Box <numero>` cuando no hay patente.
   - **Criterio de aceptación:** `check`, `makemigrations --check` y `test` (98 tests) pasan al 100%.
+
+- [x] **7.23 Módulo de Trazabilidad e Historial de Visitas, Estacionamientos y Eventos (Solo `ADMIN`)**
+  - **Archivos:** `apps/visits/services.py`, `apps/core/{views,urls}.py`, `templates/includes/audit_log_list.html`, `templates/comite/auditoria.html`, `templates/admin_edificio/{actividad_visitas,configuracion}.html`, `templates/base.html`, `tests/test_audit_history.py`
+  - **Decisiones confirmadas (Planificador ↔ Ejecutor):**
+    1. **Numeración y permisos:** Hito `7.23` exclusivo `ADMIN` en `/admin-edificio/actividad/` (`core:actividad_visitas`), manteniendo `/comite/` intacto para `COMITE` (`403` para `CONSERJE`/`COMITE`/`RESIDENTE` en la nueva vista, y `200` para `COMITE` en `/comite/`).
+    2. **Helper único y filtro ORM de excesos:** Extraer `visita_excedida(visita, ahora=None)` en `apps/visits/services.py`; filtro `excedidos` en ORM con `Q(estacionamiento__tiempo_excedido=True) | Q(estacionamiento__hora_limite__lt=ahora, fecha_salida__isnull=True)`.
+    3. **Cero N+1 + Ley 21.442:** `select_related("unidad__torre", "estacionamiento", "registrado_por")` + `Prefetch("unidad__residentes", queryset=Residente.objects.filter(activo=True), to_attr="residentes_activos")`. Incluir visitas `anonimizado=True` mostrando `"ANONIMIZADO"`.
+    4. **Paginación separada y filtros robustos:** `?page=` para visitas y `?log_page=` para `AuditLog` preservando los filtros GET (`q`, `estacionamiento`, `tipo_visita`, `desde`, `hasta`, `accion_log`). Parsear `desde`/`hasta` con `strptime("%Y-%m-%d")` en `try/except` ignorando fechas inválidas.
+    5. **Include compartido + Responsive + Claro/Oscuro:** Extraer `templates/includes/audit_log_list.html` (usado en `auditoria.html` y `actividad_visitas.html`), dropdown `accion_log` dinámico desde `AuditLog.objects.filter(condominio=...).values_list("accion", flat=True).distinct()`, tarjetas `md:hidden` + tabla `hidden md:block overflow-x-auto`, contraste WCAG AA y resaltado rojo en Claro/Oscuro.
+  - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%.
+  - **Commit:** `feat(audit): add ADMIN-only responsive visit and parking activity log with overdue highlighting`

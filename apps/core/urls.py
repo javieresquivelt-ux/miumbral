@@ -11,6 +11,7 @@ app_name = "core"
 urlpatterns = [
     path("comite/", views.ComiteAuditoriaView.as_view(), name="auditoria"),
     path("admin-edificio/", views.AdminConfiguracionView.as_view(), name="configuracion"),
+    path("admin-edificio/actividad/", views.AdminActividadVisitasView.as_view(), name="actividad_visitas"),
     path("admin-edificio/usuarios/", accounts_views.UsuariosListView.as_view(), name="usuarios"),
     path("admin-edificio/usuarios/nuevo/", accounts_views.UsuarioCreateView.as_view(), name="usuario_create"),
     path("admin-edificio/usuarios/<int:pk>/editar/", accounts_views.UsuarioUpdateView.as_view(), name="usuario_edit"),

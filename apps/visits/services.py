@@ -28,6 +28,24 @@ def visitante_reciente(condominio, rut):
     )
 
 
+def visita_excedida(visita, ahora=None) -> bool:
+    """Indica si una visita está (o estuvo) fuera del límite de 4 horas.
+
+    Se considera excedida si su estacionamiento tiene `tiempo_excedido=True`
+    (marcado en checkout) o, si sigue activa, si ya superó `hora_limite`.
+    Las visitas sin estacionamiento nunca están excedidas.
+    """
+    estacionamiento = getattr(visita, "estacionamiento", None)
+    if estacionamiento is None:
+        return False
+    if estacionamiento.tiempo_excedido:
+        return True
+    if visita.fecha_salida is None:
+        ahora = ahora or timezone.now()
+        return ahora > estacionamiento.hora_limite
+    return False
+
+
 def preautorizacion_vigente(unidad, rut):
     """Devuelve la pre-autorización vigente para hoy (no usada) de una unidad, o None."""
     if unidad is None or not rut:
