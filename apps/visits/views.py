@@ -13,13 +13,14 @@ from django.views.generic.edit import CreateView
 
 from apps.core.mixins import RoleRequiredMixin
 from apps.core.services import registrar_audit_log
+from apps.core.validators import extraer_rut_desde_input
 from apps.parking.models import EstacionamientoVisita
 from apps.parking.services import cupos_libres
 from apps.units.models import Residente, Unidad
 
 from .forms import VisitaForm
 from .models import PreAutorizacion, Visita
-from .services import preautorizacion_vigente
+from .services import preautorizacion_vigente, visitante_reciente
 
 
 class ConserjeMixin(LoginRequiredMixin, RoleRequiredMixin):
@@ -162,5 +163,27 @@ class PreautorizacionLookupView(ConserjeMixin, View):
                 "id": pre_autorizacion.id,
                 "rut_visitante": pre_autorizacion.rut_visitante,
                 "nombre_visitante": pre_autorizacion.nombre_visitante,
+            }
+        )
+
+
+class VisitanteLookupView(ConserjeMixin, View):
+    """Devuelve el visitante frecuente más reciente dentro del plazo de retención."""
+
+    def get(self, request):
+        rut = extraer_rut_desde_input(request.GET.get("rut", ""))
+        if not rut:
+            return JsonResponse({"encontrado": False})
+        visitante = visitante_reciente(request.condominio_activo, rut)
+        if visitante is None:
+            return JsonResponse({"encontrado": False})
+        return JsonResponse(
+            {
+                "encontrado": True,
+                "rut_formateado": rut,
+                "nombre_visitante": visitante.nombre_visitante,
+                "empresa_proveedora": visitante.empresa_proveedora,
+                "especialidad": visitante.especialidad,
+                "ultima_visita": visitante.fecha_ingreso.strftime("%d/%m/%Y"),
             }
         )

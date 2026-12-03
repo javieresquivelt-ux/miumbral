@@ -53,3 +53,20 @@ def formatear_rut(rut: str) -> str:
         return ""
     cuerpo_formateado = f"{int(cuerpo):,}".replace(",", ".")
     return f"{cuerpo_formateado}-{verificador}"
+
+
+def extraer_rut_desde_input(valor: str) -> str:
+    """Extrae y normaliza un RUT desde texto plano o cadena QR (``RUN=...``).
+
+    Devuelve el RUT formateado (``12.345.678-5``) o cadena vacía si no hay
+    un RUT válido.
+    """
+    texto = (valor or "").strip()
+    if not texto:
+        return ""
+    match = re.search(r"(?:RUN|RUT)\s*[:=]\s*([0-9][0-9.]*-?[0-9kK])", texto, re.IGNORECASE)
+    if match:
+        texto = match.group(1)
+    if not validar_rut_chileno(texto):
+        return ""
+    return formatear_rut(texto)

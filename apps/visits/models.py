@@ -58,6 +58,7 @@ class Visita(models.Model):
         indexes = [
             models.Index(fields=["fecha_salida"]),
             models.Index(fields=["unidad", "fecha_ingreso"]),
+            models.Index(fields=["rut_documento", "fecha_ingreso"]),
         ]
 
     def __str__(self):

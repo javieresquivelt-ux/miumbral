@@ -2,7 +2,7 @@
 
 from django import forms
 
-from apps.core.validators import formatear_rut, validar_rut_chileno
+from apps.core.validators import extraer_rut_desde_input, formatear_rut, validar_rut_chileno
 from apps.units.models import Unidad
 
 from .models import PreAutorizacion, Visita
@@ -53,12 +53,13 @@ class VisitaForm(forms.ModelForm):
         _estilizar(self)
 
     def clean_rut_documento(self):
-        rut = self.cleaned_data.get("rut_documento", "").strip()
-        if self.cleaned_data.get("tipo_documento") == Visita.TipoDocumento.RUT:
-            if not validar_rut_chileno(rut):
+        tipo = self.cleaned_data.get("tipo_documento")
+        if tipo in (Visita.TipoDocumento.RUT, Visita.TipoDocumento.QR_CI_CHILE):
+            rut = extraer_rut_desde_input(self.cleaned_data.get("rut_documento", ""))
+            if not rut:
                 raise forms.ValidationError("RUT inválido (dígito verificador no corresponde).")
-            return formatear_rut(rut)
-        return rut
+            return rut
+        return self.cleaned_data.get("rut_documento", "").strip()
 
 
 class PreAutorizacionForm(forms.ModelForm):

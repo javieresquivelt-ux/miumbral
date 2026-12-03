@@ -31,6 +31,11 @@
           <span id="preautorizacion-banner-text">Pre-autorizado para hoy</span>
         </div>
 
+        <div id="visitante-indicador" class="hidden sm:col-span-2 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-400">
+          <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0-8 8 .75.75 0 0 0 1.5 0A6.5 6.5 0 1 1 10 16.5a.75.75 0 0 0 0 1.5Z" clip-rule="evenodd"/><path d="M9.75 6a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5a.75.75 0 0 1 .75-.75Z"/><path d="M10 13.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg>
+          <span id="visitante-indicador-text"></span>
+        </div>
+
         {% for field in form %}
           <div class="{% if field.errors %}field-error{% endif %} {% if field.name == 'unidad' or field.name == 'nombre_visitante' %}sm:col-span-2{% endif %}">
             <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">{{ field.label }}</label>
@@ -75,11 +80,15 @@
   var nombreInput = document.getElementById('id_nombre_visitante');
   var estadoSelect = document.getElementById('id_estado_autorizacion');
   var tipoDocSelect = document.getElementById('id_tipo_documento');
+  var empresaInput = document.getElementById('id_empresa_proveedora');
+  var especialidadInput = document.getElementById('id_especialidad');
   var info = document.getElementById('residentes-info');
   var lista = document.getElementById('residentes-lista');
   var preLista = document.getElementById('preautorizaciones-lista');
   var banner = document.getElementById('preautorizacion-banner');
   var bannerText = document.getElementById('preautorizacion-banner-text');
+  var indicador = document.getElementById('visitante-indicador');
+  var indicadorText = document.getElementById('visitante-indicador-text');
 
   function mostrarBanner(show, nombre) {
     if (!banner) return;
@@ -89,6 +98,12 @@
     } else {
       banner.classList.add('hidden');
     }
+  }
+
+  function mostrarIndicador(show) {
+    if (!indicador) return;
+    if (show) indicador.classList.remove('hidden');
+    else indicador.classList.add('hidden');
   }
 
   function setEstadoPreautorizado(force) {
@@ -147,26 +162,58 @@
       });
   }
 
+  function consultarVisitante(rut) {
+    fetch('/conserjeria/api/visitante/?rut=' + encodeURIComponent(rut))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.encontrado) {
+          if (rutInput) rutInput.value = d.rut_formateado;
+          if (nombreInput && !nombreInput.value) nombreInput.value = d.nombre_visitante;
+          if (empresaInput && !empresaInput.value) empresaInput.value = d.empresa_proveedora;
+          if (especialidadInput && !especialidadInput.value) especialidadInput.value = d.especialidad;
+          indicadorText.textContent = 'Visitante frecuente (última visita: ' + d.ultima_visita + ')';
+          mostrarIndicador(true);
+        } else {
+          mostrarIndicador(false);
+        }
+      })
+      .catch(function () { mostrarIndicador(false); });
+  }
+
   var debounceTimer = null;
   function validarRut() {
-    if (tipoDocSelect && tipoDocSelect.value !== 'RUT') { mostrarBanner(false); return; }
+    if (tipoDocSelect && tipoDocSelect.value !== 'RUT') {
+      mostrarBanner(false);
+      mostrarIndicador(false);
+      return;
+    }
     var unidadId = select && select.value;
     var rut = rutInput && rutInput.value.trim();
-    if (!unidadId || !rut) { mostrarBanner(false); return; }
+    if (!rut) {
+      mostrarBanner(false);
+      mostrarIndicador(false);
+      return;
+    }
     if (debounceTimer) clearTimeout(debounceTimer);
     debounceTimer = setTimeout(function () {
-      fetch('/conserjeria/api/unidad/' + unidadId + '/preautorizacion/?rut=' + encodeURIComponent(rut))
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-          if (d.encontrada) {
-            if (nombreInput && !nombreInput.value) nombreInput.value = d.nombre_visitante;
-            setEstadoPreautorizado(false);
-            mostrarBanner(true, d.nombre_visitante);
-          } else {
-            mostrarBanner(false);
-          }
-        })
-        .catch(function () { mostrarBanner(false); });
+      // Pre-autorización (requiere unidad) tiene prioridad; si no hay, busca visitante frecuente.
+      if (unidadId) {
+        fetch('/conserjeria/api/unidad/' + unidadId + '/preautorizacion/?rut=' + encodeURIComponent(rut))
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (d.encontrada) {
+              if (nombreInput && !nombreInput.value) nombreInput.value = d.nombre_visitante;
+              setEstadoPreautorizado(false);
+              mostrarBanner(true, d.nombre_visitante);
+            } else {
+              mostrarBanner(false);
+              consultarVisitante(rut);
+            }
+          })
+          .catch(function () { mostrarBanner(false); });
+      } else {
+        consultarVisitante(rut);
+      }
     }, 300);
   }
 

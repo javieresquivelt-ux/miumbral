@@ -19,4 +19,9 @@ urlpatterns = [
         views.PreautorizacionLookupView.as_view(),
         name="preautorizacion_lookup",
     ),
+    path(
+        "api/visitante/",
+        views.VisitanteLookupView.as_view(),
+        name="visitante_lookup",
+    ),
 ]

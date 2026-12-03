@@ -3,6 +3,8 @@ validación cruzada y aislamiento/RBAC)."""
 
 from datetime import timedelta
 
+from dateutil.relativedelta import relativedelta
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -10,6 +12,7 @@ from django.utils import timezone
 
 from apps.accounts.models import MembresiaCondominio
 from apps.core.models import Condominio
+from apps.core.validators import extraer_rut_desde_input
 from apps.units.models import Residente, Torre, Unidad
 from apps.visits.models import PreAutorizacion, Visita
 
@@ -200,3 +203,60 @@ class VisitaFlowTests(TestCase):
             {"rut": "12.345.678-5"},
         )
         self.assertEqual(response.status_code, 404)
+
+    def test_extraer_rut_desde_input(self):
+        self.assertEqual(extraer_rut_desde_input("123456785"), "12.345.678-5")
+        self.assertEqual(extraer_rut_desde_input("12.345.678-5"), "12.345.678-5")
+        self.assertEqual(extraer_rut_desde_input("RUN=12.345.678-5"), "12.345.678-5")
+        self.assertEqual(extraer_rut_desde_input("abc RUN=12345678-5 xyz"), "12.345.678-5")
+        self.assertEqual(extraer_rut_desde_input("12345678-4"), "")
+        self.assertEqual(extraer_rut_desde_input("basura"), "")
+
+    def test_visitante_lookup_dentro_plazo(self):
+        self._login(self.conserje, self.c1)
+        Visita.objects.create(
+            unidad=self.unidad_a,
+            registrado_por=self.conserje,
+            tipo_documento="RUT",
+            rut_documento="12.345.678-5",
+            nombre_visitante="María González",
+            empresa_proveedora="ACME Ltda.",
+            especialidad="Electricidad",
+        )
+        response = self.client.get(reverse("conserjeria:visitante_lookup"), {"rut": "123456785"})
+        data = response.json()
+        self.assertTrue(data["encontrado"])
+        self.assertEqual(data["rut_formateado"], "12.345.678-5")
+        self.assertEqual(data["nombre_visitante"], "María González")
+        self.assertEqual(data["empresa_proveedora"], "ACME Ltda.")
+
+    def test_visitante_lookup_fuera_plazo(self):
+        self._login(self.conserje, self.c1)
+        visita = Visita.objects.create(
+            unidad=self.unidad_a, registrado_por=self.conserje,
+            rut_documento="12.345.678-5", nombre_visitante="Antiguo",
+        )
+        Visita.objects.filter(pk=visita.pk).update(
+            fecha_ingreso=timezone.now() - relativedelta(months=13)
+        )
+        response = self.client.get(reverse("conserjeria:visitante_lookup"), {"rut": "12.345.678-5"})
+        self.assertFalse(response.json()["encontrado"])
+
+    def test_visitante_lookup_excluye_anonimizado(self):
+        self._login(self.conserje, self.c1)
+        visita = Visita.objects.create(
+            unidad=self.unidad_a, registrado_por=self.conserje,
+            rut_documento="12.345.678-5", nombre_visitante="Anónimo",
+        )
+        Visita.objects.filter(pk=visita.pk).update(anonimizado=True)
+        response = self.client.get(reverse("conserjeria:visitante_lookup"), {"rut": "12.345.678-5"})
+        self.assertFalse(response.json()["encontrado"])
+
+    def test_visitante_lookup_anti_idor(self):
+        Visita.objects.create(
+            unidad=self.unidad_a, registrado_por=self.conserje,
+            rut_documento="12.345.678-5", nombre_visitante="De Otro Condominio",
+        )
+        self._login(self.conserje_b, self.c2)
+        response = self.client.get(reverse("conserjeria:visitante_lookup"), {"rut": "12.345.678-5"})
+        self.assertFalse(response.json()["encontrado"])
