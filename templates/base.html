@@ -113,7 +113,8 @@
             {% if request.membresia_activa.rol == 'ADMIN' %}
               <a href="{% url 'core:configuracion' %}" class="nav-link {% if request.resolver_match.url_name == 'configuracion' %}active{% endif %}">Configuración</a>
               <a href="{% url 'unidades:list' %}" class="nav-link {% if request.resolver_match.url_name == 'list' %}active{% endif %}">Unidades</a>
-              <a href="{% url 'core:usuarios' %}" class="nav-link {% if request.resolver_match.url_name == 'usuarios' or request.resolver_match.url_name == 'usuario_create' or request.resolver_match.url_name == 'usuario_edit' %}active{% endif %}">Usuarios</a>
+              <a href="{% url 'core:usuarios' %}" class="nav-link {% if request.resolver_match.url_name == 'usuarios' or request.resolver_match.url_name == 'usuario_create' or request.resolver_match.url_name == 'usuario_edit' or request.resolver_match.url_name == 'residente_acceso' %}active{% endif %}">Usuarios</a>
+              <a href="{% url 'parking:estacionamientos_list' %}" class="nav-link {% if request.resolver_match.url_name == 'estacionamientos_list' or request.resolver_match.url_name == 'estacionamiento_create' or request.resolver_match.url_name == 'estacionamiento_update' or request.resolver_match.url_name == 'estacionamiento_delete' %}active{% endif %}">Estacionamientos</a>
               <a href="{% url 'conserjeria:consola' %}" class="nav-link {% if request.resolver_match.url_name == 'consola' %}active{% endif %}">Consola</a>
               <a href="{% url 'conserjeria:visita_form' %}" class="nav-link {% if request.resolver_match.url_name == 'visita_form' %}active{% endif %}">Registrar visita</a>
             {% elif request.membresia_activa.rol == 'CONSERJE' %}

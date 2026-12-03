@@ -304,3 +304,15 @@
     4. En `usuarios_list.html`, mostrar `—` en la columna Unidad para roles operativos (`ADMIN`, `CONSERJE`, `COMITE`) y el badge `Sin unidad` solo para `RESIDENTE` sin unidad.
   - **Criterio de aceptación:** `npm run build`, `python manage.py check` y `python manage.py test` (82 tests OK) pasan; verificación visual en Claro y Oscuro.
   - **Commit:** `fix(ui): improve light mode typography contrast and operational unit column`
+
+- [x] **7.20 Mantenedor de Estacionamientos (Solo `ADMIN`)**
+  - **Archivos:** `apps/parking/{models,forms,views,urls,admin,services}.py`, `apps/parking/migrations/0002_*.py`, `apps/visits/forms.py`, `templates/base.html`, `templates/admin_edificio/{configuracion,estacionamientos_list,estacionamiento_form,estacionamiento_confirm_delete}.html`, `tests/test_parking_management.py`
+  - **Decisiones confirmadas (Planificador ↔ Ejecutor):**
+    1. **Modelo `Estacionamiento`:** `condominio` (FK), `numero` (CharField 20), `ubicacion` (CharField 120), `bloqueado` (BooleanField default=False), `motivo` (CharField 255, blank=True). `UniqueConstraint(fields=['condominio','numero'], name='uniq_estacionamiento_condominio_numero')` + `verbose_name = "Espacio de estacionamiento"`.
+    2. **Bloqueos aditivos documentados:** `capacidad_operativa()` descuenta tanto `BloqueoEstacionamiento(activo=True)` (conserjería) como `Estacionamiento.objects.filter(condominio=condominio, bloqueado=True).count()` (mantenedor ADMIN), documentando la semántica en `services.py` y `memory.md`.
+    3. **Validación ligera en `VisitaForm`:** Si se ingresa `numero_box` y existe un `Estacionamiento(condominio=..., numero__iexact=numero_box, bloqueado=True)`, rechazar con mensaje claro indicando el motivo.
+    4. **CRUD exclusivo `ADMIN` + `AuditLog`:** `/admin-edificio/estacionamientos/` con `RoleRequiredMixin(["ADMIN"])` + `TenantQuerySetMixin`, validando `motivo` obligatorio si `bloqueado=True` (y limpiándolo si `bloqueado=False`), registrando `ESTACIONAMIENTO_CREADO`/`ACTUALIZADO`/`ELIMINADO`.
+    5. **`admin.py` + Navbar + Configuración:** Registrar los 3 modelos de parking en `apps/parking/admin.py`; añadir `Estacionamientos` en `base.html` (solo `ADMIN`, active-state cuidadoso en `url_name`) y enlaces rápidos en `configuracion.html`.
+    6. **Tests:** `tests/test_parking_management.py` (CRUD ADMIN, unicidad, motivo obligatorio, impacto en `capacidad_operativa` y `/api/v1/parking/status/`, validación `numero_box` bloqueado, 404 anti-IDOR y 403 para CONSERJE/COMITE/RESIDENTE).
+  - **Criterio de aceptación:** `makemigrations --check --dry-run`, `python manage.py check` y `python manage.py test` pasan al 100%.
+  - **Commit:** `feat(parking): add ADMIN-only parking space CRUD with maintenance block tracking`

@@ -13,6 +13,7 @@ from django.utils import timezone
 from apps.accounts.models import MembresiaCondominio
 from apps.core.models import Condominio
 from apps.core.validators import extraer_rut_desde_input
+from apps.parking.models import Estacionamiento
 from apps.units.models import Residente, Torre, Unidad
 from apps.visits.models import PreAutorizacion, Visita
 
@@ -260,3 +261,22 @@ class VisitaFlowTests(TestCase):
         self._login(self.conserje_b, self.c2)
         response = self.client.get(reverse("conserjeria:visitante_lookup"), {"rut": "12.345.678-5"})
         self.assertFalse(response.json()["encontrado"])
+
+    def test_numero_box_bloqueado_rechazado(self):
+        Estacionamiento.objects.create(
+            condominio=self.c1, numero="V-01", bloqueado=True, motivo="mantención ascensor"
+        )
+        self._login(self.conserje, self.c1)
+        response = self.client.post(
+            reverse("conserjeria:visita_form"),
+            {
+                "unidad": self.unidad_a.id,
+                "tipo_documento": "RUT",
+                "rut_documento": "12.345.678-5",
+                "nombre_visitante": "Juan Pérez",
+                "tipo_visita": "RESIDENTE",
+                "numero_box": "v-01",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("mantención ascensor", response.content.decode())

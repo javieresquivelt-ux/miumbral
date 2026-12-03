@@ -1,19 +1,39 @@
-"""Lógica de capacidad de estacionamientos de visita."""
+"""Lógica de capacidad de estacionamientos de visita.
+
+Semántica de los bloqueos (aditivos por diseño):
+- ``Estacionamiento.bloqueado``: bloqueo **estructural / de mantenedor**, dado
+  de alta por ADMIN en el mantenedor de estacionamientos; descuenta 1 cupo por
+  espacio marcado como bloqueado.
+- ``BloqueoEstacionamiento``: bloqueo **temporal de conserjería**, con una
+  cantidad arbitraria de cupos; descuenta la suma de los bloqueos activos.
+
+Ambos se descuentan juntos de la capacidad total. No deben solaparse sobre el
+mismo espacio físico: si un ADMIN bloquea "V-01" en el mantenedor, el conserje
+no debe crear además un ``BloqueoEstacionamiento`` para ese mismo espacio.
+"""
 
 from django.db.models import Sum
 
-from .models import BloqueoEstacionamiento, EstacionamientoVisita
+from .models import BloqueoEstacionamiento, Estacionamiento, EstacionamientoVisita
 
 
 def capacidad_operativa(condominio) -> int:
-    """Capacidad total menos los cupos bloqueados por mantención."""
-    bloqueados = (
+    """Capacidad total menos bloqueos estructurales y temporales (aditivos)."""
+    bloqueos_temporales = (
         BloqueoEstacionamiento.objects.filter(condominio=condominio, activo=True).aggregate(
             total=Sum("cantidad_bloqueada")
         )["total"]
         or 0
     )
-    return max(0, condominio.capacidad_estacionamientos_total - bloqueados)
+    bloqueos_estructurales = Estacionamiento.objects.filter(
+        condominio=condominio, bloqueado=True
+    ).count()
+    return max(
+        0,
+        condominio.capacidad_estacionamientos_total
+        - bloqueos_temporales
+        - bloqueos_estructurales,
+    )
 
 
 def estacionamientos_ocupados(condominio) -> int:

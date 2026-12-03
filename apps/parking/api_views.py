@@ -1,4 +1,9 @@
-"""Endpoints DRF de estacionamientos (/api/v1/parking/)."""
+"""Endpoints DRF de estacionamientos (/api/v1/parking/).
+
+Los bloqueos estructurales (``Estacionamiento.bloqueado``, mantenedor ADMIN) y
+los temporales (``BloqueoEstacionamiento``, conserjería) son aditivos por diseño
+y se reflejan juntos en ``capacidad_operativa`` / ``cupos_libres``.
+"""
 
 from django.shortcuts import get_object_or_404
 from rest_framework import status

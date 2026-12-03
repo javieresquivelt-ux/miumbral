@@ -3,6 +3,7 @@
 from django import forms
 
 from apps.core.validators import extraer_rut_desde_input, formatear_rut, validar_rut_chileno
+from apps.parking.models import Estacionamiento
 from apps.units.models import Unidad
 
 from .models import PreAutorizacion, Visita
@@ -43,6 +44,7 @@ class VisitaForm(forms.ModelForm):
 
     def __init__(self, *args, condominio=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.condominio = condominio
         if condominio is not None:
             self.fields["unidad"].queryset = Unidad.objects.filter(
                 torre__condominio=condominio
@@ -60,6 +62,22 @@ class VisitaForm(forms.ModelForm):
                 raise forms.ValidationError("RUT inválido (dígito verificador no corresponde).")
             return rut
         return self.cleaned_data.get("rut_documento", "").strip()
+
+    def clean(self):
+        cleaned = super().clean()
+        numero_box = (cleaned.get("numero_box") or "").strip()
+        if numero_box and self.condominio is not None:
+            bloqueado = Estacionamiento.objects.filter(
+                condominio=self.condominio,
+                numero__iexact=numero_box,
+                bloqueado=True,
+            ).first()
+            if bloqueado:
+                self.add_error(
+                    "numero_box",
+                    f"El box {numero_box} está bloqueado ({bloqueado.motivo or 'sin motivo'}).",
+                )
+        return cleaned
 
 
 class PreAutorizacionForm(forms.ModelForm):

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Estacionamientos — MiUmbral{% endblock %}
+
+{% block content %}
+<a href="{% url 'core:configuracion' %}" data-back-url="{% url 'core:configuracion' %}" class="back-link mb-4">
+  <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>
+  Volver
+</a>
+
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Estacionamientos</h1>
+    <p class="mt-1 text-xs text-slate-600 dark:text-slate-400">{{ request.condominio_activo.nombre }}</p>
+  </div>
+  <a href="{% url 'parking:estacionamiento_create' %}" class="inline-flex items-center gap-1 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600">
+    + Nuevo espacio
+  </a>
+</div>
+
+<p class="mb-4 text-xs text-slate-600 dark:text-slate-400">
+  Los espacios marcados como bloqueados se descuentan de la capacidad operativa junto con los bloqueos temporales de conserjería.
+</p>
+
+<div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-800/60">
+  <table class="w-full min-w-[640px] text-sm">
+    <thead class="border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900/40">
+      <tr class="text-left text-xs uppercase tracking-wide text-slate-600 dark:text-slate-400">
+        <th class="px-4 py-3 font-semibold">Número</th>
+        <th class="px-4 py-3 font-semibold">Ubicación</th>
+        <th class="px-4 py-3 font-semibold">Bloqueo</th>
+        <th class="px-4 py-3 font-semibold">Motivo</th>
+        <th class="px-4 py-3"></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+      {% for espacio in estacionamientos %}
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">{{ espacio.numero }}</td>
+          <td class="px-4 py-3 text-slate-600 dark:text-slate-400">{{ espacio.ubicacion|default:"—" }}</td>
+          <td class="px-4 py-3">
+            {% if espacio.bloqueado %}
+              <span class="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-300">Bloqueado</span>
+            {% else %}
+              <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">Disponible</span>
+            {% endif %}
+          </td>
+          <td class="px-4 py-3 text-slate-600 dark:text-slate-400">{{ espacio.motivo|default:"—" }}</td>
+          <td class="px-4 py-3 text-right">
+            <div class="flex justify-end gap-3 text-sm">
+              <a href="{% url 'parking:estacionamiento_update' espacio.pk %}" class="font-medium text-sky-600 hover:text-sky-700 dark:text-sky-400">Editar</a>
+              <a href="{% url 'parking:estacionamiento_delete' espacio.pk %}" class="font-medium text-red-600 hover:text-red-700 dark:text-red-400">Eliminar</a>
+            </div>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Sin espacios de estacionamiento registrados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
