@@ -386,3 +386,8 @@
   - **Archivos:** `apps/core/{views,urls}.py`, `apps/accounts/views.py`, `templates/base.html`, `templates/admin_edificio/actividad_visitas.html`, `templates/comite/auditoria.html` (eliminado), `tests/test_audit_history.py`, `README.md`, `spec.md`
   - **Detalle:** Se elimina `ComiteAuditoriaView` y la URL `/comite/` (`core:auditoria`) por ser redundante con `AdminActividadVisitasView`. `ROL_DASHBOARD_URLS[COMITE]` pasa a `core:actividad_visitas`. Las métricas "Visitas activas" y "Visitas hoy" se migran como cabecera resumen de `actividad_visitas.html`. El botón "← Volver" se muestra solo para `ADMIN` (para `COMITE`, Actividad es su landing). Navbar de `COMITE` queda con un único enlace "Actividad".
   - **Criterio de aceptación:** `check`, `makemigrations --check` y `test` (107 tests) pasan al 100%.
+
+- [x] **7.29 Exigir patente obligatoria al asignar estacionamiento por box**
+  - **Archivos:** `apps/visits/forms.py`, `tests/test_visits_flow.py`
+  - **Detalle:** En `VisitaForm.clean()`, si hay `numero_box` pero `patente` vacía, `add_error("patente", "Debes ingresar la patente del vehículo para asignar un estacionamiento.")`. Las visitas peatonales (sin patente ni box) y las vehiculares con patente siguen igual. `VisitaFormView` mantiene `asignar_estacionamiento = bool(patente or numero_box)` (defensivo, garantizado por `clean()`). Tests: box sin patente rechazado (200, sin `EstacionamientoVisita`), patente sin box sigue asignando, y mensaje de confirmación con patente+box.
+  - **Criterio de aceptación:** `check`, `makemigrations --check` y `test` (123 tests) pasan al 100%.

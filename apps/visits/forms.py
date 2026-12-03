@@ -66,6 +66,14 @@ class VisitaForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         numero_box = (cleaned.get("numero_box") or "").strip()
+        patente = (cleaned.get("patente") or "").strip()
+
+        if numero_box and not patente:
+            self.add_error(
+                "patente",
+                "Debes ingresar la patente del vehículo para asignar un estacionamiento.",
+            )
+
         if numero_box and self.condominio is not None:
             bloqueado = Estacionamiento.objects.filter(
                 condominio=self.condominio,

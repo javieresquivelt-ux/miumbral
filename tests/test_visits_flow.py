@@ -281,7 +281,7 @@ class VisitaFlowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("mantención ascensor", response.content.decode())
 
-    def test_asigna_estacionamiento_solo_con_numero_box(self):
+    def test_box_sin_patente_rechazado(self):
         self._login(self.conserje, self.c1)
         response = self.client.post(
             reverse("conserjeria:visita_form"),
@@ -294,12 +294,29 @@ class VisitaFlowTests(TestCase):
                 "numero_box": "03",
             },
         )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Debes ingresar la patente del vehículo")
+        self.assertFalse(Visita.objects.filter(nombre_visitante="Fabiola O.").exists())
+
+    def test_asigna_estacionamiento_solo_con_patente(self):
+        self._login(self.conserje, self.c1)
+        response = self.client.post(
+            reverse("conserjeria:visita_form"),
+            {
+                "unidad": self.unidad_a.id,
+                "tipo_documento": "RUT",
+                "rut_documento": "12.345.678-5",
+                "nombre_visitante": "Fabiola O.",
+                "tipo_visita": "RESIDENTE",
+                "patente": "ABCD12",
+            },
+        )
         self.assertEqual(response.status_code, 302)
         visita = Visita.objects.get(nombre_visitante="Fabiola O.")
         estacionamiento = getattr(visita, "estacionamiento", None)
         self.assertIsNotNone(estacionamiento)
-        self.assertEqual(estacionamiento.numero_box, "03")
-        self.assertEqual(estacionamiento.patente, "")
+        self.assertEqual(estacionamiento.patente, "ABCD12")
+        self.assertEqual(estacionamiento.numero_box, "")
 
     def test_mensaje_confirmacion_al_registrar(self):
         self._login(self.conserje, self.c1)
@@ -311,6 +328,7 @@ class VisitaFlowTests(TestCase):
                 "rut_documento": "12.345.678-5",
                 "nombre_visitante": "Fabiola O.",
                 "tipo_visita": "RESIDENTE",
+                "patente": "ABCD12",
                 "numero_box": "03",
             },
             follow=True,
