@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
@@ -50,11 +51,14 @@ class VisitaFormView(ConserjeMixin, CreateView):
         return initial
 
     def form_valid(self, form):
-        patente = form.cleaned_data.get("patente", "").strip()
+        patente = (form.cleaned_data.get("patente") or "").strip()
+        numero_box = (form.cleaned_data.get("numero_box") or "").strip()
         condominio = self.request.condominio_activo
+        asignar_estacionamiento = bool(patente or numero_box)
 
-        if patente and cupos_libres(condominio) <= 0:
-            form.add_error("patente", "No hay cupos de estacionamiento disponibles.")
+        if asignar_estacionamiento and cupos_libres(condominio) <= 0:
+            campo = "patente" if patente else "numero_box"
+            form.add_error(campo, "No hay cupos de estacionamiento disponibles.")
             return self.form_invalid(form)
 
         visita = form.instance
@@ -67,13 +71,13 @@ class VisitaFormView(ConserjeMixin, CreateView):
 
         self.object = form.save()
 
-        if patente:
+        if asignar_estacionamiento:
             ahora = timezone.now()
             EstacionamientoVisita.objects.create(
                 visita=self.object,
                 condominio=condominio,
                 patente=patente,
-                numero_box=form.cleaned_data.get("numero_box", ""),
+                numero_box=numero_box,
                 hora_inicio=ahora,
                 hora_limite=ahora + timedelta(hours=4),
             )
@@ -81,7 +85,7 @@ class VisitaFormView(ConserjeMixin, CreateView):
                 condominio,
                 self.request.user,
                 "ESTACIONAMIENTO_ASIGNADO",
-                f"Visita {self.object.pk} / Patente {patente}",
+                f"Visita {self.object.pk} / Patente {patente or '-'} / Box {numero_box or '-'}",
             )
 
         if pre_autorizacion is not None:
@@ -95,11 +99,16 @@ class VisitaFormView(ConserjeMixin, CreateView):
             )
 
         registrar_audit_log(
-            self.request.condominio_activo,
+            condominio,
             self.request.user,
             "VISITA_REGISTRADA",
             f"Visita {self.object.pk} ({self.object.get_tipo_visita_display()})",
         )
+
+        detalle = f"Visita de {self.object.nombre_visitante} registrada"
+        if asignar_estacionamiento:
+            detalle += f" · Box {numero_box or '(sin número)'}" + (f" · Patente {patente}" if patente else "")
+        messages.success(self.request, detalle + ".")
         return redirect(self.get_success_url())
 
     def _detectar_preautorizacion(self, data):

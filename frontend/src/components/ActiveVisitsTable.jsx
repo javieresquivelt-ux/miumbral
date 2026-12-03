@@ -22,7 +22,7 @@ export default function ActiveVisitsTable({ visits, onCheckout }) {
 
   const rows = visits.filter((v) => {
     if (!query) return true
-    const patente = (v.estacionamiento && v.estacionamiento.patente) || ''
+    const patente = (v.estacionamiento && (v.estacionamiento.patente || v.estacionamiento.numero_box)) || ''
     return (
       (v.nombre_visitante || '').toLowerCase().includes(query) ||
       (v.rut_documento || '').toLowerCase().includes(query) ||
@@ -64,7 +64,11 @@ export default function ActiveVisitsTable({ visits, onCheckout }) {
               <div className="visit-card-meta">
                 <span>{v.rut_documento}</span>
                 <span>{v.unidad_label}</span>
-                {v.estacionamiento && <span className="plate">{v.estacionamiento.patente}</span>}
+                {v.estacionamiento && (
+                  <span className="plate">
+                    {v.estacionamiento.patente || `Box ${v.estacionamiento.numero_box || '-'}`}
+                  </span>
+                )}
               </div>
               <div className="visit-card-footer">
                 {v.estacionamiento ? (
@@ -107,7 +111,9 @@ export default function ActiveVisitsTable({ visits, onCheckout }) {
                   <td><span className={`chip ${chip.className}`}>{chip.label}</span></td>
                   <td>
                     {v.estacionamiento ? (
-                      <span className="plate">{v.estacionamiento.patente}</span>
+                      <span className="plate">
+                        {v.estacionamiento.patente || `Box ${v.estacionamiento.numero_box || '-'}`}
+                      </span>
                     ) : (
                       <span className="text-slate-400 dark:text-slate-500">—</span>
                     )}

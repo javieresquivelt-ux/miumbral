@@ -44,7 +44,7 @@ class EstacionamientoVisita(models.Model):
     condominio = models.ForeignKey(
         "core.Condominio", on_delete=models.CASCADE, related_name="estacionamientos_visita"
     )
-    patente = models.CharField(max_length=12)
+    patente = models.CharField(max_length=12, blank=True)
     numero_box = models.CharField(max_length=15, blank=True)
     hora_inicio = models.DateTimeField()
     hora_limite = models.DateTimeField()

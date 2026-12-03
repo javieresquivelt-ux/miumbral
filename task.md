@@ -321,3 +321,8 @@
   - **Archivos:** `apps/parking/{services,api_views}.py`, `apps/core/forms.py`, `templates/admin_edificio/configuracion.html`, `frontend/src/{App.jsx,components/ParkingStatsHeader.jsx}`, `frontend/src/components/MaintenanceModal.jsx` (eliminado), `tests/test_parking_management.py`
   - **Decisiones confirmadas:** (1) `capacidad_total()` deriva del `count()` de `Estacionamiento` cuando hay filas, con fallback a `Condominio.capacidad_estacionamientos_total` cuando no hay; (2) el campo `capacidad_estacionamientos_total` desaparece del formulario de Configuración; (3) los espacios bloqueados siguen contando en Totales y descontándose de Operativos/Libres; (4) se elimina el botón "Ajustar mantención" y el modal de la consola React (el bloqueo temporal se gestiona en el mantenedor).
   - **Criterio de aceptación:** `makemigrations --check`, `check` y `test` (96 tests) pasan al 100%; `npm run build` regenera el bundle.
+
+- [x] **7.22 Asignación de box sin patente y confirmación de registro de visita**
+  - **Archivos:** `apps/parking/models.py` + `migrations/0003_alter_estacionamientovisita_patente.py`, `apps/visits/views.py`, `frontend/src/components/ActiveVisitsTable.jsx`, `tests/test_visits_flow.py`
+  - **Detalle:** (1) `EstacionamientoVisita.patente` pasa a `blank=True` para permitir reservar un box antes de conocer la patente; (2) `VisitaFormView.form_valid` crea la reserva si hay `patente` **o** `numero_box`, valida `cupos_libres` en ese caso y añade `messages.success("Visita de ... registrada · Box ...")`; (3) la tabla React muestra `Box <numero>` cuando no hay patente.
+  - **Criterio de aceptación:** `check`, `makemigrations --check` y `test` (98 tests) pasan al 100%.

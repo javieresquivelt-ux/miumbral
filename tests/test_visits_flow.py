@@ -280,3 +280,40 @@ class VisitaFlowTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertIn("mantención ascensor", response.content.decode())
+
+    def test_asigna_estacionamiento_solo_con_numero_box(self):
+        self._login(self.conserje, self.c1)
+        response = self.client.post(
+            reverse("conserjeria:visita_form"),
+            {
+                "unidad": self.unidad_a.id,
+                "tipo_documento": "RUT",
+                "rut_documento": "12.345.678-5",
+                "nombre_visitante": "Fabiola O.",
+                "tipo_visita": "RESIDENTE",
+                "numero_box": "03",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        visita = Visita.objects.get(nombre_visitante="Fabiola O.")
+        estacionamiento = getattr(visita, "estacionamiento", None)
+        self.assertIsNotNone(estacionamiento)
+        self.assertEqual(estacionamiento.numero_box, "03")
+        self.assertEqual(estacionamiento.patente, "")
+
+    def test_mensaje_confirmacion_al_registrar(self):
+        self._login(self.conserje, self.c1)
+        response = self.client.post(
+            reverse("conserjeria:visita_form"),
+            {
+                "unidad": self.unidad_a.id,
+                "tipo_documento": "RUT",
+                "rut_documento": "12.345.678-5",
+                "nombre_visitante": "Fabiola O.",
+                "tipo_visita": "RESIDENTE",
+                "numero_box": "03",
+            },
+            follow=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Visita de Fabiola O. registrada")
