@@ -31,7 +31,9 @@ ROL_DASHBOARD_URLS = {
 
 
 def _membresias_activas(user):
-    return MembresiaCondominio.objects.filter(user=user, activo=True).select_related("condominio")
+    return MembresiaCondominio.objects.filter(
+        user=user, activo=True, condominio__activo=True
+    ).select_related("condominio")
 
 
 def url_por_rol(rol: str) -> str:
@@ -71,6 +73,11 @@ def login_view(request):
                 return redirect(url_por_rol(membresias[0].rol))
             if len(membresias) >= 2:
                 return redirect("accounts:select_condominio")
+            if user.is_superuser:
+                # El superusuario puede gestionar la plataforma sin condominios activos.
+                request.session.pop("condominio_id", None)
+                request.session.pop("rol", None)
+                return redirect("accounts:select_condominio")
             logout(request)
             form.add_error(None, "No tienes una membresía activa en ningún condominio.")
     else:
@@ -81,7 +88,7 @@ def login_view(request):
 @login_required
 def select_condominio(request):
     membresias = _membresias_activas(request.user)
-    if not membresias.exists():
+    if not membresias.exists() and not request.user.is_superuser:
         return redirect("accounts:login")
     if membresias.count() == 1:
         membresia = membresias.first()

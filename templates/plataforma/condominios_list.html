@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Condominios — Plataforma MiUmbral{% endblock %}
+
+{% block content %}
+<a href="{% url 'accounts:select_condominio' %}" data-back-url="{% url 'accounts:select_condominio' %}" class="back-link mb-4">
+  <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M17 10a.75.75 0 0 1-.75.75H5.612l4.158 3.96a.75.75 0 1 1-1.04 1.08l-5.5-5.25a.75.75 0 0 1 0-1.08l5.5-5.25a.75.75 0 1 1 1.04 1.08L5.612 9.25H16.25A.75.75 0 0 1 17 10Z" clip-rule="evenodd"/></svg>
+  Volver
+</a>
+
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Condominios de la plataforma</h1>
+    <p class="mt-1 text-xs text-slate-600 dark:text-slate-400">Gestión global — solo superusuarios.</p>
+  </div>
+  <a href="{% url 'core:condominio_create' %}" class="inline-flex items-center gap-1 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600">+ Nuevo condominio</a>
+</div>
+
+<form method="get" class="mb-6 flex flex-wrap gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-800/60">
+  <input type="text" name="q" value="{{ q }}" placeholder="Buscar por nombre o dirección"
+         class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-500 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/25 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-400 sm:w-80">
+  <select name="estado" class="rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
+    <option value="">Todos los estados</option>
+    <option value="activo" {% if estado_actual == 'activo' %}selected{% endif %}>Activos</option>
+    <option value="inactivo" {% if estado_actual == 'inactivo' %}selected{% endif %}>Inactivos</option>
+  </select>
+  <button type="submit" class="rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-600">Filtrar</button>
+</form>
+
+{# Tarjetas móvil #}
+<div class="md:hidden space-y-3">
+  {% for condominio in condominios %}
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-800/60">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-semibold text-slate-900 dark:text-white">{{ condominio.nombre }}</span>
+        {% if condominio.activo %}
+          <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">Activo</span>
+        {% else %}
+          <span class="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-300">Inactivo</span>
+        {% endif %}
+      </div>
+      <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ condominio.direccion|default:"—" }}</p>
+      <div class="mt-3 flex flex-wrap gap-2 text-sm">
+        <a href="{% url 'core:condominio_update' condominio.pk %}" class="font-medium text-sky-600 dark:text-sky-400">Editar</a>
+        <form method="post" action="{% url 'core:condominio_toggle_estado' condominio.pk %}" class="m-0">
+          {% csrf_token %}
+          <button type="submit" class="font-medium {% if condominio.activo %}text-red-600 dark:text-red-400{% else %}text-emerald-600 dark:text-emerald-400{% endif %}">
+            {% if condominio.activo %}Dar de baja{% else %}Reactivar{% endif %}
+          </button>
+        </form>
+      </div>
+    </div>
+  {% empty %}
+    <p class="rounded-2xl border border-slate-200 bg-white p-6 text-slate-600 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400">Sin condominios.</p>
+  {% endfor %}
+</div>
+
+{# Tabla desktop #}
+<div class="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-800/60 md:block">
+  <table class="w-full min-w-[640px] text-sm">
+    <thead class="border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900/40">
+      <tr class="text-left text-xs uppercase tracking-wide text-slate-600 dark:text-slate-400">
+        <th class="px-4 py-3 font-semibold">Condominio</th>
+        <th class="px-4 py-3 font-semibold">Dirección</th>
+        <th class="px-4 py-3 font-semibold">Retención</th>
+        <th class="px-4 py-3 font-semibold">Estado</th>
+        <th class="px-4 py-3"></th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+      {% for condominio in condominios %}
+        <tr>
+          <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">{{ condominio.nombre }}</td>
+          <td class="px-4 py-3 text-slate-600 dark:text-slate-400">{{ condominio.direccion|default:"—" }}</td>
+          <td class="px-4 py-3 text-slate-600 dark:text-slate-400">{{ condominio.meses_retencion_datos }} meses</td>
+          <td class="px-4 py-3">
+            {% if condominio.activo %}
+              <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">Activo</span>
+            {% else %}
+              <span class="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-300">Inactivo</span>
+            {% endif %}
+          </td>
+          <td class="px-4 py-3">
+            <div class="flex flex-wrap gap-3 text-sm">
+              <a href="{% url 'core:condominio_update' condominio.pk %}" class="font-medium text-sky-600 dark:text-sky-400">Editar</a>
+              <form method="post" action="{% url 'core:condominio_toggle_estado' condominio.pk %}" class="m-0">
+                {% csrf_token %}
+                <button type="submit" class="font-medium {% if condominio.activo %}text-red-600 dark:text-red-400{% else %}text-emerald-600 dark:text-emerald-400{% endif %}">
+                  {% if condominio.activo %}Dar de baja{% else %}Reactivar{% endif %}
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="px-4 py-8 text-center text-slate-600 dark:text-slate-400">Sin condominios.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if condominios.has_other_pages %}
+  <div class="mt-4 flex items-center gap-2 text-sm">
+    {% if condominios.has_previous %}
+      <a class="rounded-lg border border-slate-300 px-3 py-1.5 dark:border-slate-600" href="?page={{ condominios.previous_page_number }}">← Anterior</a>
+    {% endif %}
+    <span class="text-slate-600 dark:text-slate-400">Página {{ condominios.number }} de {{ condominios.paginator.num_pages }}</span>
+    {% if condominios.has_next %}
+      <a class="rounded-lg border border-slate-300 px-3 py-1.5 dark:border-slate-600" href="?page={{ condominios.next_page_number }}">Siguiente →</a>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

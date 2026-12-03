@@ -4,23 +4,29 @@ import csv
 from datetime import datetime
 from urllib.parse import urlencode
 
+from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Prefetch, Q
 from django.http import HttpResponse, JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse_lazy
 from django.utils import timezone
 from django.utils.text import slugify
 from django.views import View
+from django.views.generic import ListView
+from django.views.generic.edit import CreateView, UpdateView
 
-from apps.core.mixins import RoleRequiredMixin
-from apps.core.models import AuditLog
+from apps.accounts.models import MembresiaCondominio
+from apps.core.mixins import RoleRequiredMixin, SuperuserRequiredMixin
+from apps.core.models import AuditLog, Condominio
 from apps.core.services import registrar_audit_log
 from apps.units.models import Residente
 from apps.visits.models import Visita
 from apps.visits.services import visita_excedida
 
-from .forms import CondominioConfigForm
+from .forms import CondominioConfigForm, CondominioPlataformaForm
 
 
 def _parse_fecha(value):
@@ -289,3 +295,99 @@ class AdminActividadExportCSVView(LoginRequiredMixin, RoleRequiredMixin, View):
             f"{total} registros exportados",
         )
         return response
+
+
+class CondominiosPlataformaListView(SuperuserRequiredMixin, ListView):
+    """Mantenedor de condominios de toda la plataforma (solo superusuario)."""
+
+    model = Condominio
+    template_name = "plataforma/condominios_list.html"
+    context_object_name = "condominios"
+    paginate_by = 20
+
+    def get_queryset(self):
+        queryset = Condominio.objects.all().order_by("nombre")
+        q = (self.request.GET.get("q") or "").strip()
+        estado = (self.request.GET.get("estado") or "").strip()
+        if q:
+            queryset = queryset.filter(Q(nombre__icontains=q) | Q(direccion__icontains=q))
+        if estado == "activo":
+            queryset = queryset.filter(activo=True)
+        elif estado == "inactivo":
+            queryset = queryset.filter(activo=False)
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["q"] = (self.request.GET.get("q") or "").strip()
+        context["estado_actual"] = (self.request.GET.get("estado") or "").strip()
+        return context
+
+
+class CondominioPlataformaCreateView(SuperuserRequiredMixin, CreateView):
+    model = Condominio
+    form_class = CondominioPlataformaForm
+    template_name = "plataforma/condominio_form.html"
+    success_url = reverse_lazy("core:condominios_list")
+
+    def form_valid(self, form):
+        with transaction.atomic():
+            response = super().form_valid(form)
+            MembresiaCondominio.objects.create(
+                user=self.request.user,
+                condominio=self.object,
+                rol=MembresiaCondominio.Rol.ADMIN,
+                activo=True,
+            )
+            registrar_audit_log(
+                self.object,
+                self.request.user,
+                "CONDOMINIO_CREADO",
+                f"Condominio {self.object.nombre} creado desde plataforma",
+            )
+        messages.success(self.request, f"Condominio {self.object.nombre} creado.")
+        return response
+
+
+class CondominioPlataformaUpdateView(SuperuserRequiredMixin, UpdateView):
+    model = Condominio
+    form_class = CondominioPlataformaForm
+    template_name = "plataforma/condominio_form.html"
+    success_url = reverse_lazy("core:condominios_list")
+
+    def get_object(self, queryset=None):
+        return get_object_or_404(Condominio, pk=self.kwargs["pk"])
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        registrar_audit_log(
+            self.object,
+            self.request.user,
+            "CONDOMINIO_ACTUALIZADO",
+            f"Condominio {self.object.nombre} actualizado",
+        )
+        messages.success(self.request, f"Condominio {self.object.nombre} actualizado.")
+        return response
+
+
+class CondominioPlataformaToggleEstadoView(SuperuserRequiredMixin, View):
+    """Da de baja (activo=False) o reactiva un condominio, sin DELETE."""
+
+    def post(self, request, pk):
+        condominio = get_object_or_404(Condominio, pk=pk)
+        condominio.activo = not condominio.activo
+        condominio.save(update_fields=["activo"])
+
+        if not condominio.activo and request.session.get("condominio_id") == condominio.id:
+            request.session.pop("condominio_id", None)
+            request.session.pop("rol", None)
+
+        registrar_audit_log(
+            condominio,
+            request.user,
+            "CONDOMINIO_ESTADO_CAMBIADO",
+            f"Condominio {condominio.nombre} activo={condominio.activo}",
+        )
+        estado = "activado" if condominio.activo else "dado de baja"
+        messages.success(request, f"Condominio {condominio.nombre} {estado}.")
+        return redirect("core:condominios_list")

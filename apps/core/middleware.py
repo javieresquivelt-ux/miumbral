@@ -24,6 +24,7 @@ class CondominioContextMiddleware:
                         user=request.user,
                         condominio_id=condominio_id,
                         activo=True,
+                        condominio__activo=True,
                     )
                     .select_related("condominio")
                     .first()
@@ -31,5 +32,9 @@ class CondominioContextMiddleware:
                 if membresia is not None:
                     request.condominio_activo = membresia.condominio
                     request.membresia_activa = membresia
+                else:
+                    # Condominio dado de baja o membresía inactiva: limpiar sesión.
+                    request.session.pop("condominio_id", None)
+                    request.session.pop("rol", None)
 
         return self.get_response(request)

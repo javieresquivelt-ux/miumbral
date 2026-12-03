@@ -189,6 +189,10 @@ Todos los endpoints requieren sesión autenticada + `condominio_activo` válido.
 
 La vista **Actividad** (`/admin-edificio/actividad/`, ADMIN y COMITE) muestra el historial de visitas y la bitácora de eventos. El botón **Exportar CSV** (`/admin-edificio/actividad/exportar-csv/`) descarga las visitas filtradas con BOM UTF-8 (compatible con Excel en español), sanitización anti-CSV-Injection y registro en `AuditLog`.
 
+### Mantenedor de plataforma (solo superusuario)
+
+`/plataforma/condominios/` gestiona los condominios de toda la plataforma (solo `is_superuser`; un ADMIN de edificio recibe 403). Permite crear (con membresía `ADMIN` automática), editar y dar de baja/reactivar condominios de forma **lógica** (`activo=False`, nunca DELETE, Ley 21.442).
+
 ### Mantenedor de estacionamientos (solo ADMIN)
 
 | Método | Ruta | Descripción |

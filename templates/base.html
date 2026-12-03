@@ -109,6 +109,9 @@
       {# Menú: vertical desplegable en móvil, horizontal en desktop. #}
       <div id="mobile-menu" class="hidden flex-col gap-2 border-t border-slate-200 pt-3 mt-3 dark:border-slate-800 md:mt-0 md:flex md:flex-row md:items-center md:justify-between md:border-0 md:pt-0">
         <div class="flex flex-col gap-1 md:flex-row md:items-center">
+          {% if request.user.is_superuser %}
+            <a href="{% url 'core:condominios_list' %}" class="nav-link {% if request.resolver_match.url_name == 'condominios_list' or request.resolver_match.url_name == 'condominio_create' or request.resolver_match.url_name == 'condominio_update' or request.resolver_match.url_name == 'condominio_toggle_estado' %}active{% endif %}">Condominios</a>
+          {% endif %}
           {% if request.membresia_activa %}
             {% if request.membresia_activa.rol == 'ADMIN' %}
               <a href="{% url 'core:configuracion' %}" class="nav-link {% if request.resolver_match.url_name == 'configuracion' %}active{% endif %}">Configuración</a>
@@ -138,7 +141,7 @@
               </span>
             {% endif %}
 
-            {% if request.user.membresias.count > 1 %}
+            {% if request.user.membresias.count > 1 or request.user.is_superuser %}
               <a href="{% url 'accounts:select_condominio' %}" class="nav-link">Cambiar</a>
             {% endif %}
 

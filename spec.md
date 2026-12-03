@@ -149,6 +149,9 @@ miumbral/
 │       ├── estacionamientos_list.html # Mantenedor de espacios (tabla overflow-x-auto)
 │       ├── estacionamiento_form.html
 │       └── estacionamiento_confirm_delete.html
+│   └── plataforma/
+│       ├── condominios_list.html    # Mantenedor SaaS de condominios (solo superusuario)
+│       └── condominio_form.html
 ├── static/
 │   ├── css/                        # Tailwind compilado / estilos base
 │   ├── img/                        # logo-mark.svg (isotipo) y logo-brand.jpg (arte)
@@ -167,6 +170,7 @@ miumbral/
     ├── test_visits_flow.py
     ├── test_accounts_management.py # Usuarios/roles, filtros y vinculación Residente↔Usuario
     ├── test_residente_account.py   # Alta de cuenta Portal desde ResidenteForm
+    ├── test_condominio_platform.py # Mantenedor SaaS (superusuario), baja lógica y sesión
     └── test_purge_command.py
 ```
 
@@ -229,8 +233,8 @@ erDiagram
 
 1. **`CondominioContextMiddleware`:**
    - En cada request autenticado, lee `request.session.get('condominio_id')`.
-   - Valida que exista una `MembresiaCondominio` activa para `(request.user, condominio_id)`.
-   - Inyecta `request.condominio_activo` y `request.membresia_activa` (o `None` si no hay contexto seleccionado aún).
+   - Valida que exista una `MembresiaCondominio` activa para `(request.user, condominio_id)` **y** con `condominio__activo=True`.
+   - Inyecta `request.condominio_activo` y `request.membresia_activa` (o `None` si no hay contexto válido) y limpia `session['condominio_id']`/`rol` si la membresía o el condominio dejan de ser válidos.
 2. **`TenantQuerySetMixin`:**
    - Mixin reutilizable para vistas Django (CBV) y ViewSets/APIViews de DRF.
    - Define `tenant_lookup = 'condominio'` (sobreescribible, ej. `'torre__condominio'` o `'unidad__torre__condominio'`).
@@ -239,8 +243,9 @@ erDiagram
     - `ADMIN`: Configuración de condominio, usuarios/membresías (equipo + acceso de residentes), unidades/residentes, **mantenedor de estacionamientos**, reportes.
    - `CONSERJE`: Consola operativa, registro/salida de visitas, bloqueos de estacionamiento.
    - `COMITE`: Solo lectura (`GET` / vistas de consulta) en métricas, excesos y `AuditLog`.
-   - `RESIDENTE`: Solo su propia `Unidad` (`unidad__residentes__user=request.user`): teléfonos, pre-autorizaciones e historial de su departamento.
-4. **Seguridad Web:**
+    - `RESIDENTE`: Solo su propia `Unidad` (`unidad__residentes__user=request.user`): teléfonos, pre-autorizaciones e historial de su departamento.
+4. **Mantenedor de plataforma (`SuperuserRequiredMixin`):** los condominios de toda la plataforma se gestionan en `/plataforma/condominios/`, accesible **solo** a `request.user.is_superuser` (un `ADMIN` de edificio recibe 403). Alta con membresía `ADMIN` automática, baja lógica (`activo=False`, nunca DELETE, Ley 21.442) y reactivación.
+5. **Seguridad Web:**
    - `CSRF_COOKIE_HTTPONLY = False` (o meta tag CSRF) para que `fetch()` en React envíe `X-CSRFToken`, manteniendo protección CSRF estricta en todos los `POST`/`PATCH`/`DELETE`.
    - `DEBUG=False`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` configurados vía `.env` en `prod.py`.
 

@@ -370,6 +370,18 @@
   - **Criterio de aceptación:** `makemigrations --check --dry-run`, `python manage.py check` y `python manage.py test` pasan al 100%.
   - **Commit:** `feat(visits): autocomplete frequent visitor plates with discard option`
 
+- [x] **7.28 Mantenedor SaaS de Condominios (Solo Superusuario `is_superuser`)**
+  - **Archivos:** `apps/core/{mixins,middleware,forms,views,urls}.py`, `apps/accounts/views.py`, `templates/base.html`, `templates/accounts/select_condominio.html`, `templates/plataforma/{condominios_list,condominio_form,condominio_toggle_confirm}.html`, `tests/test_condominio_platform.py`
+  - **Decisiones confirmadas (Planificador ↔ Ejecutor):**
+    1. **Eximir `is_superuser` con 0 membresías:** En `login_view` y `select_condominio`, si `user.is_superuser` tiene 0 membresías activas no hacer `logout()`, sino permitirle llegar a `select_condominio` (con estado vacío + botón `"Gestionar condominios"`) o directo a `/plataforma/condominios/`.
+    2. **Aislamiento de condominios inactivos:** Añadir `condominio__activo=True` en `CondominioContextMiddleware` (limpiando `session.pop('condominio_id', None)` defensivamente si deja de ser válido) y en `_membresias_activas`.
+    3. **`SuperuserRequiredMixin`:** Añadir en `apps/core/mixins.py` (`LoginRequiredMixin` + `403` para cualquier usuario que no sea `is_superuser`, incluido un `ADMIN` de edificio).
+    4. **CRUD `/plataforma/condominios/` (`templates/plataforma/`):** Form con `nombre`, `direccion`, `meses_retencion_datos` (sin `capacidad_estacionamientos_total`, respetando Hito 7.21) y validación `clean_nombre` (`iexact`, excluyendo `self.instance.pk`). Al crear, en `transaction.atomic()` crear `MembresiaCondominio(user=request.user, condominio=nuevo, rol=ADMIN, activo=True)` + `AuditLog`. Baja lógica (`activo=False`) y reactivación con `messages.success()` y `session.pop("condominio_id", None)` si se dio de baja el activo.
+    5. **Navbar + Responsive + Claro/Oscuro:** En `base.html`, enlace `Condominios` bajo `{% if request.user.is_superuser %}` **fuera** de `{% if request.membresia_activa %}` (desktop y panel móvil). Tarjetas `md:hidden` + tabla `hidden md:block`, filtros `q`/`estado`, contraste WCAG AA en Claro/Oscuro y `← Volver`.
+    6. **Tests (`tests/test_condominio_platform.py`):** Superuser 200 vs `ADMIN` de edificio 403; alta crea membresía `ADMIN`; baja lógica (`activo=False`) limpia sesión y bloquea acceso a sus miembros; reactivación; flujo superuser con 0 condominios; validación nombre duplicado.
+  - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%.
+  - **Commit:** `feat(core): add superuser-only Condominio platform manager with soft deactivation`
+
 - [x] **7.25 Eliminar vista redundante de Auditoría (unificar en Actividad)**
   - **Archivos:** `apps/core/{views,urls}.py`, `apps/accounts/views.py`, `templates/base.html`, `templates/admin_edificio/actividad_visitas.html`, `templates/comite/auditoria.html` (eliminado), `tests/test_audit_history.py`, `README.md`, `spec.md`
   - **Detalle:** Se elimina `ComiteAuditoriaView` y la URL `/comite/` (`core:auditoria`) por ser redundante con `AdminActividadVisitasView`. `ROL_DASHBOARD_URLS[COMITE]` pasa a `core:actividad_visitas`. Las métricas "Visitas activas" y "Visitas hoy" se migran como cabecera resumen de `actividad_visitas.html`. El botón "← Volver" se muestra solo para `ADMIN` (para `COMITE`, Actividad es su landing). Navbar de `COMITE` queda con un único enlace "Actividad".

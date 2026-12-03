@@ -24,5 +24,10 @@ urlpatterns = [
         accounts_views.ResidenteHabilitarAccesoView.as_view(),
         name="residente_acceso",
     ),
+    # Mantenedor de plataforma (solo superusuario)
+    path("plataforma/condominios/", views.CondominiosPlataformaListView.as_view(), name="condominios_list"),
+    path("plataforma/condominios/nuevo/", views.CondominioPlataformaCreateView.as_view(), name="condominio_create"),
+    path("plataforma/condominios/<int:pk>/editar/", views.CondominioPlataformaUpdateView.as_view(), name="condominio_update"),
+    path("plataforma/condominios/<int:pk>/estado/", views.CondominioPlataformaToggleEstadoView.as_view(), name="condominio_toggle_estado"),
     path("healthcheck/", views.HealthCheckView.as_view(), name="healthcheck"),
 ]

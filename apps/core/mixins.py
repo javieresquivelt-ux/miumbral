@@ -1,5 +1,6 @@
 """Mixins reutilizables de multi-tenancy y control de acceso (RBAC)."""
 
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 
 
@@ -34,5 +35,20 @@ class RoleRequiredMixin:
     def dispatch(self, request, *args, **kwargs):
         membresia = getattr(request, "membresia_activa", None)
         if membresia is None or membresia.rol not in self.roles_permitidos:
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+
+class SuperuserRequiredMixin(LoginRequiredMixin):
+    """Restringe la vista a superusuarios de la plataforma.
+
+    Un ADMIN de edificio (miembro con rol ADMIN) **no** es superusuario y
+    recibe 403: este mantenedor gestiona la plataforma completa, no un tenant.
+    """
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        if not request.user.is_superuser:
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)

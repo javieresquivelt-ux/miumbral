@@ -22,3 +22,26 @@ class CondominioConfigForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", INPUT_CLASSES)
+
+
+class CondominioPlataformaForm(forms.ModelForm):
+    """Alta/edición de condominios desde el mantenedor de plataforma."""
+
+    class Meta:
+        model = Condominio
+        fields = ["nombre", "direccion", "meses_retencion_datos"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["direccion"].required = False
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", INPUT_CLASSES)
+
+    def clean_nombre(self):
+        nombre = (self.cleaned_data.get("nombre") or "").strip()
+        queryset = Condominio.objects.filter(nombre__iexact=nombre)
+        if self.instance and self.instance.pk:
+            queryset = queryset.exclude(pk=self.instance.pk)
+        if queryset.exists():
+            raise forms.ValidationError("Ya existe un condominio con ese nombre.")
+        return nombre

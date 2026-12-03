@@ -20,6 +20,13 @@
     </div>
   </div>
 
+  {% if request.user.is_superuser %}
+    <a href="{% url 'core:condominios_list' %}" class="mb-4 inline-flex items-center gap-2 rounded-xl border border-sky-300 bg-white px-4 py-3 text-sm font-medium text-sky-700 hover:bg-sky-50 dark:border-sky-700 dark:bg-slate-800 dark:text-sky-300 dark:hover:bg-slate-700">
+      <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4"/></svg>
+      Gestionar condominios
+    </a>
+  {% endif %}
+
   <div class="space-y-3">
     {% for membresia in membresias %}
       <form method="post">
