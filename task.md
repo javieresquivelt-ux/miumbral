@@ -272,3 +272,14 @@
     4. **Tests (`tests/test_visits_flow.py`):** Listado de pre-autorizaciones de hoy, lookup por RUT (con normalización), exclusión de usadas/otras fechas, y 404 anti-IDOR entre condominios.
   - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%.
   - **Commit:** `feat(visits): add live pre-authorization detection and quick-fill in concierge form`
+
+- [x] **7.17 Autocompletado de Visitantes Frecuentes (RUT / QR) según Retención Ley 21.442**
+  - **Archivos:** `apps/core/validators.py`, `apps/visits/models.py`, `apps/visits/migrations/`, `apps/visits/services.py`, `apps/visits/views.py`, `apps/visits/urls.py`, `templates/conserjeria/visita_form.html`, `tests/test_visits_flow.py`
+  - **Detalle:**
+    1. Añadir `extraer_rut_desde_input(valor)` (soporta RUT escrito o cadena QR con `RUN=...`) y `visitante_reciente(condominio, rut)` filtrando `anonimizado=False` y `fecha_ingreso >= now() - relativedelta(months=condominio.meses_retencion_datos)`.
+    2. Añadir índice en `Visita(rut_documento, fecha_ingreso)` + `makemigrations`/`migrate`.
+    3. Exponer `GET /conserjeria/api/visitante/?rut=<rut>` (`VisitanteLookupView`, `ConserjeMixin`, aislado a `request.condominio_activo`).
+    4. En `visita_form.html`, autocompletar `nombre_visitante` (y `empresa_proveedora`/`especialidad` si vacíos) mostrando aviso `"Visitante frecuente (última visita: ...)"`, sin pisar valores ya ingresados ni pre-autorizaciones.
+    5. Tests: match dentro de retención, exclusión fuera de plazo o anonimizadas, extracción desde QR y aislamiento entre condominios.
+  - **Criterio de aceptación:** `makemigrations --check --dry-run`, `python manage.py check` y `python manage.py test` pasan al 100%.
+  - **Commit:** `feat(visits): autocomplete frequent visitor data by RUT/QR within retention window`
