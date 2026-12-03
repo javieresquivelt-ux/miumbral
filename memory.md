@@ -100,6 +100,11 @@
 ### [Hito 6 — Cierre — 2026-12-02]
 - **Separación dev/prod en Docker Compose:** el puerto de `db` (5434) se movió a `docker-compose.override.yml` para no exponer puertos de desarrollo en producción; en el VPS se usa `docker compose -f docker-compose.yml up -d` (el override NO se despliega).
 
+### [Hito 8 — Preparación Producción (`umbral.soldevai.com`) — 2026-12-03]
+- **Dockerfile multi-stage (`8.1`):** se añadió etapa `node:20-alpine` para compilar `frontend/` (`npm ci && npm run build`) hacia `/build/static/frontend` dentro del build de Docker, evitando depender de Node.js en el VPS.
+- **Coexistencia en VPS (`8.2`):** el contenedor `nginx` de MiUmbral se expone en `127.0.0.1:${MIUMBRAL_PORT:-8020}:80` (el puerto `8010` ya estaba ocupado y `80/443` son atendidos por el proxy principal del VPS), preservando `X-Forwarded-Proto` para que `SECURE_PROXY_SSL_HEADER` reconozca HTTPS sin bucles `301`.
+- **DNS Hostinger (`8.3`):** creado registro `A` `umbral` → `2.57.91.91` (TTL 300) sin alterar `@` ni `www`.
+
 ### [Post-Cierre — UX — 2026-12-02]
 - **`/` mostraba un placeholder tras el login:** detectado en prueba manual. La raíz devolvía "MiUmbral — en construcción" y, al entrar, no había enlaces para navegar al resto de módulos. Resolución en dos commits: `home_view` en `accounts/views.py` (redirección por sesión/rol) y navbar por rol en `base.html`.
 - **`FieldError: Cannot resolve keyword 'condominio'` al eliminar/editar Unidad o Residente:** detectado en prueba manual (`/unidades/unidades/6/eliminar/`). `UnidadUpdateView`/`UnidadDeleteView` y `ResidenteUpdateView`/`ResidenteDeleteView` heredaban `TenantQuerySetMixin` con `tenant_lookup = 'condominio'` por defecto. Resolución (`24f0d13`): asignar `tenant_lookup = 'torre__condominio'` y `'unidad__torre__condominio'` respectivamente.

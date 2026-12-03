@@ -382,6 +382,26 @@
   - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%.
   - **Commit:** `feat(core): add superuser-only Condominio platform manager with soft deactivation`
 
+## Hito 8: Despliegue en Producción (`umbral.soldevai.com` — VPS Hostinger + HTTPS)
+- [x] **8.1 `Dockerfile` multi-stage (Frontend React/Vite + Backend Django/Gunicorn)**
+  - **Archivos:** `Dockerfile`, `.dockerignore`
+  - **Detalle:** Añadida etapa `node:20-alpine` para compilar `frontend/` (`npm ci && npm run build`) hacia `/build/static/frontend` y copiar el bundle compilado en la imagen `python:3.12-slim` (eliminando la dependencia de Node.js en el VPS).
+  - **Criterio de aceptación:** `docker compose -f docker-compose.yml config` válido.
+  - **Commit:** `chore(docker): add multi-stage frontend build to Dockerfile`
+
+- [x] **8.2 Configurar Nginx, `.env.example` y docs para `umbral.soldevai.com`**
+  - **Archivos:** `docker-compose.yml`, `docker/nginx/default.conf`, `.env.example`, `README.md`, `memory.md`
+  - **Detalle:** Nginx de Docker expuesto únicamente en `127.0.0.1:${MIUMBRAL_PORT:-8020}:80` (sin ocupar 80/443 del VPS); `server_name umbral.soldevai.com` preservando `X-Forwarded-Proto`; documentado en `.env.example` y `README.md`.
+  - **Criterio de aceptación:** `docker compose -f docker-compose.yml config` OK, `python manage.py test` (123 tests) pasando y cambios subidos a `origin/master`.
+  - **Commit:** `chore(deploy): configure nginx and docs for umbral.soldevai.com`
+
+- [x] **8.3 Registro DNS `A` para `umbral.soldevai.com` en Hostinger**
+  - **Detalle:** Creado registro `A` `umbral` → `2.57.91.91` (TTL 300) vía Hostinger DNS API, manteniendo intactos `@` (`2.57.91.91`) y `www` (`CNAME soldevai.com.`).
+  - **Criterio de aceptación:** Verificado con `DNS_getDNSRecordsV1`.
+
+- [ ] **8.4 Despliegue en VPS, SSL Certbot y Verificación PFM**
+  - **Detalle:** En el VPS: clonar/pull repo, crear `.env` (`DEBUG=False`, `SECRET_KEY`, `POSTGRES_PASSWORD`, `ALLOWED_HOSTS=umbral.soldevai.com`, `CSRF_TRUSTED_ORIGINS=https://umbral.soldevai.com`), levantar `docker compose -f docker-compose.yml up -d --build`, emitir SSL con Certbot (`--webroot`), activar bloque `443` + `301` en Nginx, ejecutar `seed_demo_data` y verificar `https://umbral.soldevai.com` (login 4 roles + consola React + DRF).
+
 - [x] **7.25 Eliminar vista redundante de Auditoría (unificar en Actividad)**
   - **Archivos:** `apps/core/{views,urls}.py`, `apps/accounts/views.py`, `templates/base.html`, `templates/admin_edificio/actividad_visitas.html`, `templates/comite/auditoria.html` (eliminado), `tests/test_audit_history.py`, `README.md`, `spec.md`
   - **Detalle:** Se elimina `ComiteAuditoriaView` y la URL `/comite/` (`core:auditoria`) por ser redundante con `AdminActividadVisitasView`. `ROL_DASHBOARD_URLS[COMITE]` pasa a `core:actividad_visitas`. Las métricas "Visitas activas" y "Visitas hoy" se migran como cabecera resumen de `actividad_visitas.html`. El botón "← Volver" se muestra solo para `ADMIN` (para `COMITE`, Actividad es su landing). Navbar de `COMITE` queda con un único enlace "Actividad".
