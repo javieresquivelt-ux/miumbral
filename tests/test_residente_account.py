@@ -132,3 +132,15 @@ class ResidentePortalAccountTests(TestCase):
         self.assertEqual(response.status_code, 302)
         membresia = MembresiaCondominio.objects.get(user=usuario, condominio=self.c1)
         self.assertTrue(membresia.activo)
+
+    def test_crear_acceso_portal_initial_segun_operacion(self):
+        from apps.units.forms import ResidenteForm
+
+        crear = ResidenteForm(condominio=self.c1)
+        self.assertTrue(crear.fields["crear_acceso_portal"].initial)
+
+        residente = Residente.objects.create(
+            unidad=self.unidad, nombre_completo="Ana Fuentes", telefono_principal="9"
+        )
+        editar = ResidenteForm(instance=residente, condominio=self.c1)
+        self.assertFalse(editar.fields["crear_acceso_portal"].initial)

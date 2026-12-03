@@ -85,8 +85,10 @@ class ResidenteForm(forms.ModelForm):
         if self.instance.user_id is None:
             self.fields["crear_acceso_portal"] = forms.BooleanField(
                 required=False,
-                initial=False,
+                # Al crear se ofrece por defecto; al editar sin cuenta, queda desmarcado.
+                initial=self.instance.pk is None,
                 label="Crear acceso al Portal (rol Residente / Copropietario)",
+                help_text="Desmarca para alta rápida (solo teléfono).",
             )
             self.fields["nuevo_username"] = forms.CharField(
                 required=False, max_length=150, label="Usuario de acceso"

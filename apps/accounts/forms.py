@@ -1,12 +1,12 @@
 """Formularios de cuentas (login y gestión de membresías)."""
 
 from django import forms
+from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm
-from django.db.models import Q
-
-from apps.units.models import Residente
 
 from .models import MembresiaCondominio
+
+User = get_user_model()
 
 INPUT_CLASSES = (
     "w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm "
@@ -15,6 +15,13 @@ INPUT_CLASSES = (
     "dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500 "
     "dark:focus:border-emerald-500 dark:focus:ring-emerald-500/25"
 )
+
+# Los residentes se crean en Unidades; aquí solo se gestiona el equipo operativo.
+ROLES_OPERATIVOS = [
+    (MembresiaCondominio.Rol.ADMIN, MembresiaCondominio.Rol.ADMIN.label),
+    (MembresiaCondominio.Rol.CONSERJE, MembresiaCondominio.Rol.CONSERJE.label),
+    (MembresiaCondominio.Rol.COMITE, MembresiaCondominio.Rol.COMITE.label),
+]
 
 
 class LoginForm(AuthenticationForm):
@@ -30,12 +37,8 @@ class LoginForm(AuthenticationForm):
         )
 
 
-def _label_residente(residente):
-    return f"{residente.nombre_completo} — {residente.unidad.torre.nombre} - {residente.unidad.numero}"
-
-
 class UsuarioMembresiaForm(forms.Form):
-    """Crea un usuario nuevo o vincula uno existente a una membresía del condominio."""
+    """Crea un usuario nuevo o vincula uno existente al equipo operativo del condominio."""
 
     username = forms.CharField(max_length=150, label="Nombre de usuario")
     first_name = forms.CharField(max_length=150, required=False, label="Nombre")
@@ -47,36 +50,16 @@ class UsuarioMembresiaForm(forms.Form):
         label="Contraseña (solo para usuario nuevo)",
         help_text="Déjala en blanco si el usuario ya existe.",
     )
-    rol = forms.ChoiceField(choices=MembresiaCondominio.Rol.choices, label="Rol")
-    residente_vincular = forms.ModelChoiceField(
-        queryset=Residente.objects.none(),
-        required=False,
-        label="Vincular a residente / unidad (opcional)",
-        empty_label="Sin vincular por ahora",
-    )
+    rol = forms.ChoiceField(choices=ROLES_OPERATIVOS, label="Rol")
 
     def __init__(self, *args, condominio=None, **kwargs):
         super().__init__(*args, **kwargs)
-        if condominio is not None:
-            self.fields["residente_vincular"].queryset = Residente.objects.filter(
-                unidad__torre__condominio=condominio,
-                activo=True,
-                user__isnull=True,
-            ).select_related("unidad__torre")
-            self.fields["residente_vincular"].label_from_instance = _label_residente
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", INPUT_CLASSES)
 
 
 class MembresiaRolForm(forms.ModelForm):
-    """Edita el rol y el estado activo de una membresía."""
-
-    residente_vincular = forms.ModelChoiceField(
-        queryset=Residente.objects.none(),
-        required=False,
-        label="Vincular a residente / unidad (opcional)",
-        empty_label="Sin vincular por ahora",
-    )
+    """Edita el rol y el estado activo de una membresía del equipo operativo."""
 
     class Meta:
         model = MembresiaCondominio
@@ -84,21 +67,46 @@ class MembresiaRolForm(forms.ModelForm):
 
     def __init__(self, *args, condominio=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["rol"].choices = ROLES_OPERATIVOS
         self.fields["rol"].widget.attrs.setdefault("class", INPUT_CLASSES)
-        self.fields["residente_vincular"].widget.attrs.setdefault("class", INPUT_CLASSES)
 
-        if condominio is not None:
-            filtro = Q(unidad__torre__condominio=condominio, activo=True, user__isnull=True)
-            if self.instance and self.instance.user_id:
-                filtro |= Q(unidad__torre__condominio=condominio, user=self.instance.user)
-            self.fields["residente_vincular"].queryset = (
-                Residente.objects.filter(filtro).select_related("unidad__torre").distinct()
-            )
-            self.fields["residente_vincular"].label_from_instance = _label_residente
 
-            if self.instance and self.instance.user_id:
-                vinculado = Residente.objects.filter(
-                    unidad__torre__condominio=condominio, user=self.instance.user
-                ).first()
-                if vinculado:
-                    self.fields["residente_vincular"].initial = vinculado.pk
+class ResidenteAccesoForm(forms.Form):
+    """Edita un residente y habilita/activa su acceso al Portal Residente."""
+
+    nombre_completo = forms.CharField(max_length=150, label="Nombre completo")
+    telefono_principal = forms.CharField(max_length=20, label="Teléfono principal")
+    telefono_secundario = forms.CharField(max_length=20, required=False, label="Teléfono secundario")
+    username = forms.CharField(max_length=150, required=False, label="Usuario de acceso")
+    email = forms.EmailField(required=False, label="Correo")
+    password = forms.CharField(
+        widget=forms.PasswordInput(render_value=True),
+        required=False,
+        label="Contraseña inicial",
+    )
+    activo = forms.BooleanField(required=False, initial=True, label="Membresía activa")
+
+    def __init__(self, *args, tiene_cuenta=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.tiene_cuenta = tiene_cuenta
+        if tiene_cuenta:
+            del self.fields["username"]
+            del self.fields["email"]
+            del self.fields["password"]
+        else:
+            del self.fields["activo"]
+        for field in self.fields.values():
+            field.widget.attrs.setdefault("class", INPUT_CLASSES)
+
+    def clean(self):
+        cleaned = super().clean()
+        if self.tiene_cuenta:
+            return cleaned
+        username = (cleaned.get("username") or "").strip()
+        if not username:
+            self.add_error("username", "El usuario de acceso es obligatorio.")
+        elif User.objects.filter(username=username).exists():
+            self.add_error("username", "Ese nombre de usuario ya existe; elige otro.")
+        if not (cleaned.get("password") or ""):
+            self.add_error("password", "La contraseña inicial es obligatoria.")
+        return cleaned

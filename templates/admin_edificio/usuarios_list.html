@@ -12,6 +12,7 @@
   <div>
     <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Usuarios y roles</h1>
     <p class="text-sm text-slate-500 dark:text-slate-400">{{ request.condominio_activo.nombre }}</p>
+    <p class="mt-1 text-xs text-slate-400">Los residentes se crean desde Unidades; aquí puedes habilitarles acceso si aún no tienen cuenta.</p>
   </div>
   <a href="{% url 'core:usuario_create' %}" class="inline-flex items-center gap-1 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600">
     + Nuevo usuario
@@ -23,7 +24,7 @@
     <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
       <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.45 4.4l3.58 3.58a.75.75 0 1 1-1.06 1.06l-3.58-3.58A7 7 0 0 1 2 9Z" clip-rule="evenodd"/></svg>
     </span>
-    <input type="text" name="q" value="{{ q }}" placeholder="Buscar por usuario, nombre o correo..."
+    <input type="text" name="q" value="{{ q }}" placeholder="Buscar por usuario, nombre, correo, teléfono o unidad..."
            class="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/25 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-emerald-500 dark:focus:ring-emerald-500/25">
   </div>
 
@@ -40,6 +41,7 @@
     <option value="">Todos los estados</option>
     <option value="activo" {% if estado_actual == 'activo' %}selected{% endif %}>Activos</option>
     <option value="inactivo" {% if estado_actual == 'inactivo' %}selected{% endif %}>Inactivos</option>
+    <option value="sin_acceso" {% if estado_actual == 'sin_acceso' %}selected{% endif %}>Sin acceso</option>
   </select>
 
   <div class="flex items-center gap-2">
@@ -63,44 +65,44 @@
       </tr>
     </thead>
     <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
-      {% for membresia in membresias %}
+      {% for fila in filas %}
         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
           <td class="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">
-            {{ membresia.user.username }}
-            {% if membresia.user.first_name or membresia.user.last_name %}
-              <span class="block text-xs font-normal text-slate-400">{{ membresia.user.first_name }} {{ membresia.user.last_name }}</span>
+            {{ fila.username }}
+            {% if fila.nombre and fila.nombre != fila.username %}
+              <span class="block text-xs font-normal text-slate-400">{{ fila.nombre }}</span>
             {% endif %}
           </td>
-          <td class="px-4 py-3 text-slate-500 dark:text-slate-400">{{ membresia.user.email|default:"—" }}</td>
+          <td class="px-4 py-3 text-slate-500 dark:text-slate-400">{{ fila.email }}</td>
           <td class="px-4 py-3">
-            <span class="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">{{ membresia.get_rol_display }}</span>
+            <span class="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">{{ fila.rol_label }}</span>
           </td>
           <td class="px-4 py-3 text-slate-500 dark:text-slate-400">
-            {% if membresia.rol == 'RESIDENTE' %}
-              {% if membresia.user.residentes_condominio %}
-                {% for r in membresia.user.residentes_condominio %}
-                  <span class="block text-xs">{{ r.unidad.torre.nombre }} - {{ r.unidad.numero }}</span>
-                {% endfor %}
-              {% else %}
-                <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">Sin unidad</span>
-              {% endif %}
-            {% else %}
-              —
-            {% endif %}
+            {% for unidad in fila.unidades %}
+              <span class="block text-xs">{{ unidad }}</span>
+            {% empty %}
+              <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">Sin unidad</span>
+            {% endfor %}
           </td>
           <td class="px-4 py-3">
-            {% if membresia.activo %}
+            {% if fila.estado == 'activo' %}
               <span class="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Activo</span>
-            {% else %}
+            {% elif fila.estado == 'inactivo' %}
               <span class="inline-flex items-center gap-1 text-xs text-slate-400"><span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span> Inactivo</span>
+            {% else %}
+              <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">Sin acceso</span>
             {% endif %}
           </td>
           <td class="px-4 py-3 text-right">
-            <a href="{% url 'core:usuario_edit' membresia.pk %}" class="text-sm font-medium text-sky-600 hover:text-sky-700 dark:text-sky-400">Editar</a>
+            {% if fila.edit_url %}
+              <a href="{{ fila.edit_url }}" class="text-sm font-medium text-sky-600 hover:text-sky-700 dark:text-sky-400">
+                {% if fila.tipo == 'residente' %}Habilitar acceso{% else %}Editar{% endif %}
+              </a>
+            {% endif %}
           </td>
         </tr>
       {% empty %}
-        <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Sin membresías en este condominio.</td></tr>
+        <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Sin usuarios ni residentes en este condominio.</td></tr>
       {% endfor %}
     </tbody>
   </table>

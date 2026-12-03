@@ -14,5 +14,10 @@ urlpatterns = [
     path("admin-edificio/usuarios/", accounts_views.UsuariosListView.as_view(), name="usuarios"),
     path("admin-edificio/usuarios/nuevo/", accounts_views.UsuarioCreateView.as_view(), name="usuario_create"),
     path("admin-edificio/usuarios/<int:pk>/editar/", accounts_views.UsuarioUpdateView.as_view(), name="usuario_edit"),
+    path(
+        "admin-edificio/usuarios/residente/<int:pk>/acceso/",
+        accounts_views.ResidenteHabilitarAccesoView.as_view(),
+        name="residente_acceso",
+    ),
     path("healthcheck/", views.HealthCheckView.as_view(), name="healthcheck"),
 ]

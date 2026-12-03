@@ -166,55 +166,87 @@ class AccountsManagementTests(TestCase):
         self.assertNotIn("adminB", content)
         self.assertNotIn("adminA", content)
 
-    def test_crear_residente_vincular_unidad(self):
+    def test_usuario_create_solo_roles_operativos(self):
+        self._login(self.admin_a, self.c1)
+        response = self.client.get(reverse("core:usuario_create"))
+        content = response.content.decode()
+        self.assertNotIn('value="RESIDENTE"', content)
+        self.assertNotIn("residente_vincular", content)
+
+    def test_residente_sin_cuenta_aparece_en_usuarios(self):
+        self._login(self.admin_a, self.c1)
+        Residente.objects.create(
+            unidad=self.unidad_a, nombre_completo="Elizabeth Galaz", telefono_principal="9"
+        )
+        response = self.client.get(reverse("core:usuarios"))
+        content = response.content.decode()
+        self.assertIn("Elizabeth Galaz", content)
+        self.assertIn("Sin acceso", content)
+        self.assertIn("TORRE1 - 102", content)
+
+    def test_habilitar_acceso_desde_usuarios(self):
         self._login(self.admin_a, self.c1)
         residente = Residente.objects.create(
             unidad=self.unidad_a, nombre_completo="Elizabeth Galaz", telefono_principal="9"
         )
         response = self.client.post(
-            reverse("core:usuario_create"),
+            reverse("core:residente_acceso", args=[residente.pk]),
             {
+                "nombre_completo": "Elizabeth Galaz",
+                "telefono_principal": "912345678",
+                "telefono_secundario": "",
                 "username": "nuevo_res",
+                "email": "nuevo@example.com",
                 "password": "clave12345",
-                "rol": "RESIDENTE",
-                "residente_vincular": residente.id,
             },
         )
         self.assertEqual(response.status_code, 302)
-        nuevo = User.objects.get(username="nuevo_res")
         residente.refresh_from_db()
-        self.assertEqual(residente.user, nuevo)
+        usuario = User.objects.get(username="nuevo_res")
+        self.assertEqual(residente.user, usuario)
+        membresia = MembresiaCondominio.objects.get(user=usuario, condominio=self.c1)
+        self.assertEqual(membresia.rol, "RESIDENTE")
+        self.assertTrue(membresia.activo)
 
-        listado = self.client.get(reverse("core:usuarios"))
-        self.assertIn("TORRE1 - 102", listado.content.decode())
-
-    def test_editar_vincular_residente_sin_cuenta(self):
+    def test_editar_acceso_residente_con_cuenta(self):
         self._login(self.admin_a, self.c1)
         residente = Residente.objects.create(
-            unidad=self.unidad_a, nombre_completo="Elizabeth Galaz", telefono_principal="9"
+            unidad=self.unidad_a, nombre_completo="Juan Pérez", telefono_principal="9",
+            user=self.residente_a,
         )
         response = self.client.post(
-            reverse("core:usuario_edit", args=[self.m_residente_a.id]),
-            {"rol": "RESIDENTE", "activo": "on", "residente_vincular": residente.id},
+            reverse("core:residente_acceso", args=[residente.pk]),
+            {
+                "nombre_completo": "Juan Pérez Actualizado",
+                "telefono_principal": "911111111",
+                "telefono_secundario": "",
+            },
         )
         self.assertEqual(response.status_code, 302)
         residente.refresh_from_db()
-        self.assertEqual(residente.user, self.residente_a)
+        self.assertEqual(residente.nombre_completo, "Juan Pérez Actualizado")
+        self.assertEqual(residente.telefono_principal, "911111111")
 
-    def test_residente_vincular_aislamiento(self):
+    def test_filtro_sin_acceso_y_q_residente(self):
         self._login(self.admin_a, self.c1)
         Residente.objects.create(
-            unidad=self.unidad_a, nombre_completo="Sin Cuenta C1", telefono_principal="9"
+            unidad=self.unidad_a, nombre_completo="Elizabeth Galaz", telefono_principal="912345678"
         )
         Residente.objects.create(
-            unidad=self.unidad_b, nombre_completo="Sin Cuenta C2", telefono_principal="9"
+            unidad=self.unidad_b, nombre_completo="Otro Condominio", telefono_principal="9"
         )
-        Residente.objects.create(
-            unidad=self.unidad_a, nombre_completo="Ya Vinculado", telefono_principal="9",
-            user=self.residente_a,
-        )
-        response = self.client.get(reverse("core:usuario_create"))
+        response = self.client.get(reverse("core:usuarios"), {"estado": "sin_acceso", "q": "Elizabeth"})
         content = response.content.decode()
-        self.assertIn("Sin Cuenta C1", content)
-        self.assertNotIn("Sin Cuenta C2", content)
-        self.assertNotIn("Ya Vinculado", content)
+        self.assertIn("Elizabeth Galaz", content)
+        self.assertNotIn("Otro Condominio", content)
+
+        response = self.client.get(reverse("core:usuarios"), {"estado": "activo"})
+        self.assertNotIn("Elizabeth Galaz", response.content.decode())
+
+    def test_habilitar_acceso_aislamiento_404(self):
+        self._login(self.admin_a, self.c1)
+        residente = Residente.objects.create(
+            unidad=self.unidad_b, nombre_completo="Del Otro Condominio", telefono_principal="9"
+        )
+        response = self.client.get(reverse("core:residente_acceso", args=[residente.pk]))
+        self.assertEqual(response.status_code, 404)
