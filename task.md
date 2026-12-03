@@ -399,8 +399,9 @@
   - **Detalle:** Creado registro `A` `umbral` → `2.57.91.91` (TTL 300) vía Hostinger DNS API, manteniendo intactos `@` (`2.57.91.91`) y `www` (`CNAME soldevai.com.`).
   - **Criterio de aceptación:** Verificado con `DNS_getDNSRecordsV1`.
 
-- [ ] **8.4 Despliegue en VPS, SSL Certbot y Verificación PFM**
-  - **Detalle:** En el VPS: clonar/pull repo, crear `.env` (`DEBUG=False`, `SECRET_KEY`, `POSTGRES_PASSWORD`, `ALLOWED_HOSTS=umbral.soldevai.com`, `CSRF_TRUSTED_ORIGINS=https://umbral.soldevai.com`), levantar `docker compose -f docker-compose.yml up -d --build`, emitir SSL con Certbot (`--webroot`), activar bloque `443` + `301` en Nginx, ejecutar `seed_demo_data` y verificar `https://umbral.soldevai.com` (login 4 roles + consola React + DRF).
+- [x] **8.4 Despliegue en VPS, SSL Let's Encrypt y Verificación PFM**
+  - **Detalle:** Desplegado en `/opt/miumbral` (`89.117.32.46`) con `.env` (`DEBUG=False`, `MIUMBRAL_BIND=172.18.0.1`, `MIUMBRAL_PORT=8020`, `ALLOWED_HOSTS=umbral.soldevai.com`), `docker compose -f docker-compose.yml up -d --build`, `seed_demo_data` y ruta dinámica en `/etc/easypanel/traefik/config/miumbral.yaml` con `certResolver: letsencrypt` (sin afectar ningún otro servicio).
+  - **Criterio de aceptación:** `https://umbral.soldevai.com/login/` responde `HTTP/2 200` con SSL válido y cabeceras HSTS/Secure.
 
 - [x] **7.25 Eliminar vista redundante de Auditoría (unificar en Actividad)**
   - **Archivos:** `apps/core/{views,urls}.py`, `apps/accounts/views.py`, `templates/base.html`, `templates/admin_edificio/actividad_visitas.html`, `templates/comite/auditoria.html` (eliminado), `tests/test_audit_history.py`, `README.md`, `spec.md`

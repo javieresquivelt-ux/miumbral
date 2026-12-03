@@ -103,7 +103,8 @@
 ### [Hito 8 — Preparación Producción (`umbral.soldevai.com`) — 2026-12-03]
 - **Dockerfile multi-stage (`8.1`):** se añadió etapa `node:20-alpine` para compilar `frontend/` (`npm ci && npm run build`) hacia `/build/static/frontend` dentro del build de Docker, evitando depender de Node.js en el VPS.
 - **Coexistencia en VPS (`8.2`):** el contenedor `nginx` de MiUmbral se expone en `127.0.0.1:${MIUMBRAL_PORT:-8020}:80` (el puerto `8010` ya estaba ocupado y `80/443` son atendidos por el proxy principal del VPS), preservando `X-Forwarded-Proto` para que `SECURE_PROXY_SSL_HEADER` reconozca HTTPS sin bucles `301`.
-- **DNS Hostinger (`8.3`):** creado registro `A` `umbral` → `2.57.91.91` (TTL 300) sin alterar `@` ni `www`.
+- **DNS Hostinger (`8.3`):** creado registro `A` `umbral` → `89.117.32.46` (IP real del VPS, TTL 300) sin alterar `@` (`2.57.91.91`) ni `www`.
+- **Despliegue en VPS (`8.4`):** desplegado en `/opt/miumbral` con `MIUMBRAL_BIND=172.18.0.1` y `MIUMBRAL_PORT=8020`; enrutado en caliente mediante `/etc/easypanel/traefik/config/miumbral.yaml` (`certResolver: letsencrypt`) sin reiniciar Traefik ni afectar otros servicios (`fobandor`, `n8n`, `barberbot`, `planmanager`). Verificado `HTTP/2 200` en `https://umbral.soldevai.com/login/` con `DEBUG=False`, HSTS y cookies `Secure`.
 
 ### [Post-Cierre — UX — 2026-12-02]
 - **`/` mostraba un placeholder tras el login:** detectado en prueba manual. La raíz devolvía "MiUmbral — en construcción" y, al entrar, no había enlaces para navegar al resto de módulos. Resolución en dos commits: `home_view` en `accounts/views.py` (redirección por sesión/rol) y navbar por rol en `base.html`.
