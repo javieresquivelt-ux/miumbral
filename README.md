@@ -204,35 +204,65 @@ La vista **Actividad** (`/admin-edificio/actividad/`, ADMIN y COMITE) muestra el
 
 ---
 
-## 8. Despliegue en Producción (VPS Hostinger)
+## 8. Flujo Local → GitHub → Despliegue en VPS Hostinger
 
-URL pública: `https://umbral.soldevai.com`.
+URL pública en producción: **`https://umbral.soldevai.com`**
 
-El contenedor `nginx` de MiUmbral se expone únicamente en `127.0.0.1:8020` para coexistir sin conflictos con el Nginx principal del VPS (puertos `80`/`443`). El `Dockerfile` es multi-stage (compila `frontend/` con Node 20 dentro del build).
+```mermaid
+flowchart LR
+    LOCAL["Entorno Local (Ubuntu)\nDjango + Vite + Tests (123 OK)"] -->|git push origin master| GH["GitHub\njavieresquivelt-ux/miumbral"]
+    GH -->|git pull en /opt/miumbral| BUILD["Docker Multi-Stage Build\n(Node 20 Vite + Python 3.12)"]
+    BUILD -->|172.18.0.1:8020| TRAEFIK["Traefik (VPS Hostinger)\nSSL Let's Encrypt (443)"]
+    TRAEFIK -->|HTTPS| WEB["https://umbral.soldevai.com"]
+```
 
-### Checklist de despliegue HTTPS
+### 1. Flujo de Trabajo y Despliegue Continuo
+1. **Desarrollo y Verificación Local:**
+   - Implementar cambios siguiendo HARNESS (`spec.md` / `task.md`).
+   - Validar antes de subir:
+     ```bash
+     cd frontend && npm run build && cd ..
+     .venv/bin/python manage.py check
+     .venv/bin/python manage.py makemigrations --check --dry-run
+     .venv/bin/python manage.py test
+     ```
+2. **Publicación en GitHub:**
+   - Commits atómicos progresivos (sin `.env` ni secretos) y `git push origin master`.
+3. **Despliegue / Actualización en VPS Hostinger (`/opt/miumbral`):**
+   - El contenedor `nginx` interno escucha en `172.18.0.1:8020` (parametrizado con `MIUMBRAL_BIND` y `MIUMBRAL_PORT`) para coexistir sin interferir con otros servicios ni puertos `80`/`443` del VPS.
+   - El `Dockerfile` multi-stage compila React/Vite con Node 20 dentro de la imagen y `docker/entrypoint.sh` ejecuta `migrate` + `collectstatic` automáticamente al iniciar.
 
 ```bash
-# 1. Variables de entorno reales en el VPS (crear .env, nunca versionar)
-#    MIUMBRAL_PORT=8020
-#    DEBUG=False
-#    SECRET_KEY=<generar secreto largo>
-#    ALLOWED_HOSTS=umbral.soldevai.com
-#    CSRF_TRUSTED_ORIGINS=https://umbral.soldevai.com
-#    POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD (credenciales seguras)
-
-# 2. Construir e iniciar el stack (sin el override de desarrollo)
+# En el VPS (actualización continua tras push a GitHub)
+cd /opt/miumbral
+git pull origin master
 docker compose -f docker-compose.yml up -d --build
-#    Compila React/Vite en Docker y el entrypoint ejecuta migrate + collectstatic.
+```
 
-# 3. Poblar datos de demostración (o crear superusuario limpio)
+### 2. Instalación Inicial y SSL en el VPS (referencia)
+
+```bash
+# 1. Clonar y crear .env de producción (nunca versionar)
+git clone https://github.com/javieresquivelt-ux/miumbral.git /opt/miumbral
+cd /opt/miumbral
+# .env:
+#   DJANGO_SETTINGS_MODULE=config.settings.prod
+#   MIUMBRAL_BIND=172.18.0.1
+#   MIUMBRAL_PORT=8020
+#   DEBUG=False
+#   SECRET_KEY=<secreto aleatorio largo>
+#   ALLOWED_HOSTS=umbral.soldevai.com
+#   CSRF_TRUSTED_ORIGINS=https://umbral.soldevai.com
+#   POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD
+
+# 2. Construir e iniciar stack + poblar datos demo
+docker compose -f docker-compose.yml up -d --build
 docker compose -f docker-compose.yml exec web python manage.py seed_demo_data
 
-# 4. Configurar Virtual Host en el Nginx del sistema (/etc/nginx/sites-available/umbral.soldevai.com)
-#    haciendo proxy_pass a http://127.0.0.1:8020 y emitir SSL con Certbot:
-#    sudo certbot --nginx -d umbral.soldevai.com
+# 3. Enrutar HTTPS en Traefik (/etc/easypanel/traefik/config/miumbral.yaml)
+#    apuntando umbral.soldevai.com -> http://172.18.0.1:8020 con certResolver: letsencrypt
 
-# 5. Verificación final
+# 4. Verificación final
 curl -I https://umbral.soldevai.com/login/
 ```
 
