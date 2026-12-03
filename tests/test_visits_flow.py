@@ -13,7 +13,7 @@ from django.utils import timezone
 from apps.accounts.models import MembresiaCondominio
 from apps.core.models import Condominio
 from apps.core.validators import extraer_rut_desde_input
-from apps.parking.models import Estacionamiento
+from apps.parking.models import Estacionamiento, EstacionamientoVisita
 from apps.units.models import Residente, Torre, Unidad
 from apps.visits.models import PreAutorizacion, Visita
 
@@ -317,3 +317,89 @@ class VisitaFlowTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Visita de Fabiola O. registrada")
+
+    def _visita_con_patente(self, patente, condominio=None, unidad=None, dias=0, anonimizado=False):
+        u = unidad or self.unidad_a
+        visita = Visita.objects.create(
+            unidad=u,
+            registrado_por=self.conserje,
+            rut_documento="12.345.678-5",
+            nombre_visitante="Fabiola O.",
+            tipo_visita="RESIDENTE",
+            anonimizado=anonimizado,
+        )
+        if anonimizado:
+            Visita.objects.filter(pk=visita.pk).update(
+                nombre_visitante="ANONIMIZADO", rut_documento="ANONIMIZADO"
+            )
+        if dias:
+            Visita.objects.filter(pk=visita.pk).update(
+                fecha_ingreso=timezone.now() - relativedelta(months=13)
+            )
+        ahora = timezone.now()
+        return EstacionamientoVisita.objects.create(
+            visita=visita,
+            condominio=condominio or self.c1,
+            patente=patente,
+            numero_box="03",
+            hora_inicio=ahora,
+            hora_limite=ahora + timedelta(hours=4),
+        )
+
+    def test_patentes_recientes_en_lookup(self):
+        self._visita_con_patente("abcd12")
+        self._visita_con_patente("EFGH34")
+        self._visita_con_patente("antigua", dias=13)
+        self._visita_con_patente("anon", anonimizado=True)
+        self._login(self.conserje, self.c1)
+        data = self.client.get(reverse("conserjeria:visitante_lookup"), {"rut": "123456785"}).json()
+        self.assertTrue(data["encontrado"])
+        self.assertEqual(data["patentes"], ["EFGH34", "ABCD12"])
+        self.assertEqual(data["patente_reciente"], "EFGH34")
+        self.assertNotIn("ANTIGUA", data["patentes"])
+        self.assertNotIn("ANON", data["patentes"])
+
+    def test_descartar_patente_oculta_sugerencia_pero_conserva_registro(self):
+        est = self._visita_con_patente("abcd12")
+        self._login(self.conserje, self.c1)
+        response = self.client.post(
+            reverse("conserjeria:visitante_descartar_patente"),
+            {"rut": "123456785", "patente": "abcd12"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["descartadas"], 1)
+        est.refresh_from_db()
+        self.assertTrue(est.oculta_sugerencia)
+        self.assertTrue(EstacionamientoVisita.objects.filter(pk=est.pk).exists())
+
+        data = self.client.get(reverse("conserjeria:visitante_lookup"), {"rut": "123456785"}).json()
+        self.assertEqual(data["patentes"], [])
+
+    def test_descartar_patente_json_y_validacion(self):
+        self._visita_con_patente("abcd12")
+        self._login(self.conserje, self.c1)
+        response = self.client.post(
+            reverse("conserjeria:visitante_descartar_patente"),
+            data='{"rut": "123456785", "patente": "abcd12"}',
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        response = self.client.post(
+            reverse("conserjeria:visitante_descartar_patente"),
+            data='{"rut": "", "patente": ""}',
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_patentes_anti_idor_y_rbac(self):
+        self._visita_con_patente("abcd12", condominio=self.c2, unidad=self.unidad_b)
+        self._login(self.conserje, self.c1)
+        data = self.client.get(reverse("conserjeria:visitante_lookup"), {"rut": "123456785"}).json()
+        self.assertEqual(data["patentes"], [])
+
+        comite = User.objects.create_user(username="comitePatentes", password="pass12345")
+        MembresiaCondominio.objects.create(user=comite, condominio=self.c1, rol="COMITE")
+        url = reverse("conserjeria:visitante_descartar_patente")
+        for user in (comite, self.residente_user):
+            self._login(user, self.c1)
+            self.assertEqual(self.client.post(url, {"rut": "123456785", "patente": "abcd12"}).status_code, 403)

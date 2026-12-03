@@ -24,4 +24,9 @@ urlpatterns = [
         views.VisitanteLookupView.as_view(),
         name="visitante_lookup",
     ),
+    path(
+        "api/visitante/patente-descartar/",
+        views.DescartarPatenteView.as_view(),
+        name="visitante_descartar_patente",
+    ),
 ]

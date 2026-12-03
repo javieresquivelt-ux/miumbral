@@ -1,6 +1,9 @@
 """Vistas del libro de visitas digital (conserjería)."""
 
+import json
 from datetime import timedelta
+
+from dateutil.relativedelta import relativedelta
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -21,7 +24,7 @@ from apps.units.models import Residente, Unidad
 
 from .forms import VisitaForm
 from .models import PreAutorizacion, Visita
-from .services import preautorizacion_vigente, visitante_reciente
+from .services import patentes_recientes, preautorizacion_vigente, visitante_reciente
 
 
 class ConserjeMixin(LoginRequiredMixin, RoleRequiredMixin):
@@ -177,16 +180,25 @@ class PreautorizacionLookupView(ConserjeMixin, View):
 
 
 class VisitanteLookupView(ConserjeMixin, View):
-    """Devuelve el visitante frecuente más reciente dentro del plazo de retención."""
+    """Devuelve visitante frecuente y patentes sugeridas dentro de la retención."""
 
     def get(self, request):
         rut = extraer_rut_desde_input(request.GET.get("rut", ""))
         if not rut:
-            return JsonResponse({"encontrado": False})
+            return JsonResponse({"encontrado": False, "patentes": [], "patente_reciente": ""})
+
+        patentes = patentes_recientes(request.condominio_activo, rut)
+        data = {
+            "encontrado": False,
+            "patentes": patentes,
+            "patente_reciente": patentes[0] if patentes else "",
+        }
+
         visitante = visitante_reciente(request.condominio_activo, rut)
         if visitante is None:
-            return JsonResponse({"encontrado": False})
-        return JsonResponse(
+            return JsonResponse(data)
+
+        data.update(
             {
                 "encontrado": True,
                 "rut_formateado": rut,
@@ -196,3 +208,44 @@ class VisitanteLookupView(ConserjeMixin, View):
                 "ultima_visita": visitante.fecha_ingreso.strftime("%d/%m/%Y"),
             }
         )
+        return JsonResponse(data)
+
+
+class DescartarPatenteView(ConserjeMixin, View):
+    """Oculta una patente de las sugerencias sin borrar su registro histórico."""
+
+    def post(self, request):
+        if request.content_type == "application/json":
+            try:
+                datos = json.loads(request.body)
+            except (ValueError, TypeError):
+                return JsonResponse({"ok": False, "error": "JSON inválido."}, status=400)
+        else:
+            datos = request.POST
+
+        rut = extraer_rut_desde_input(datos.get("rut", ""))
+        patente = (datos.get("patente") or "").strip().upper()
+        if not rut or not patente:
+            return JsonResponse(
+                {"ok": False, "error": "rut y patente son obligatorios."}, status=400
+            )
+
+        limite = timezone.now() - relativedelta(
+            months=request.condominio_activo.meses_retencion_datos
+        )
+        actualizadas = EstacionamientoVisita.objects.filter(
+            condominio=request.condominio_activo,
+            visita__rut_documento=rut,
+            visita__anonimizado=False,
+            visita__fecha_ingreso__gte=limite,
+            patente__iexact=patente,
+            oculta_sugerencia=False,
+        ).update(oculta_sugerencia=True)
+
+        registrar_audit_log(
+            request.condominio_activo,
+            request.user,
+            "PATENTE_SUGERENCIA_DESCARTADA",
+            f"RUT {rut} / Patente {patente}",
+        )
+        return JsonResponse({"ok": True, "descartadas": actualizadas})

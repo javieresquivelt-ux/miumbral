@@ -359,6 +359,17 @@
   - **Criterio de aceptación:** `python manage.py check` y `python manage.py test` pasan al 100%.
   - **Commit:** `feat(audit): add filtered CSV export for visit and parking activity`
 
+- [x] **7.27 Autocompletado de Patente de Visitante Frecuente y Descarte (`×`)**
+  - **Archivos:** `apps/parking/models.py`, `apps/parking/migrations/0004_*.py`, `apps/visits/{services,views,urls}.py`, `templates/conserjeria/visita_form.html`, `tests/test_visits_flow.py`
+  - **Detalle:**
+    1. Añadir `oculta_sugerencia = models.BooleanField(default=False)` a `EstacionamientoVisita` + migración `parking/0004_*`.
+    2. Añadir `patentes_recientes(condominio, rut)` en `apps/visits/services.py` (dentro de `meses_retencion_datos`, `anonimizado=False`, `oculta_sugerencia=False`) y exponer `patentes` / `patente_reciente` en `VisitanteLookupView`.
+    3. Crear `DescartarPatenteView` (`POST /conserjeria/api/visitante/patente-descartar/`, `ConserjeMixin`, CSRF, aislado a `condominio_activo`) que marca `oculta_sugerencia=True` sin borrar registros históricos y registra `PATENTE_SUGERENCIA_DESCARTADA` en `AuditLog`.
+    4. En `visita_form.html`, autocompletar `#id_patente` con la patente reciente (permitiendo editar/cambiar libremente o limpiar), mostrar chips `[PATENTE] [×]` compatibles con Claro/Oscuro, y consultar también `consultarVisitante` cuando exista pre-autorización.
+    5. Tests en `tests/test_visits_flow.py`: sugerencia de patente, descarte (`×`) sin borrar historial, reingreso de nueva patente y aislamiento anti-IDOR.
+  - **Criterio de aceptación:** `makemigrations --check --dry-run`, `python manage.py check` y `python manage.py test` pasan al 100%.
+  - **Commit:** `feat(visits): autocomplete frequent visitor plates with discard option`
+
 - [x] **7.25 Eliminar vista redundante de Auditoría (unificar en Actividad)**
   - **Archivos:** `apps/core/{views,urls}.py`, `apps/accounts/views.py`, `templates/base.html`, `templates/admin_edificio/actividad_visitas.html`, `templates/comite/auditoria.html` (eliminado), `tests/test_audit_history.py`, `README.md`, `spec.md`
   - **Detalle:** Se elimina `ComiteAuditoriaView` y la URL `/comite/` (`core:auditoria`) por ser redundante con `AdminActividadVisitasView`. `ROL_DASHBOARD_URLS[COMITE]` pasa a `core:actividad_visitas`. Las métricas "Visitas activas" y "Visitas hoy" se migran como cabecera resumen de `actividad_visitas.html`. El botón "← Volver" se muestra solo para `ADMIN` (para `COMITE`, Actividad es su landing). Navbar de `COMITE` queda con un único enlace "Actividad".

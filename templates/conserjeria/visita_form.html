@@ -44,6 +44,15 @@
             {% include "includes/field_errors.html" %}
           </div>
         {% endfor %}
+
+        <div id="patentes-sugeridas" class="hidden sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/40">
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-medium text-slate-600 dark:text-slate-400">Patentes frecuentes sugeridas</span>
+            <button id="patente-limpiar" type="button" class="hidden text-xs font-medium text-sky-600 hover:text-sky-700 dark:text-sky-400">Limpiar patente</button>
+          </div>
+          <div id="patentes-chips" class="flex flex-wrap gap-2"></div>
+        </div>
+
         <div class="sm:col-span-2">
           <button type="submit"
                   class="w-full rounded-xl bg-gradient-to-r from-sky-500 to-emerald-500 px-4 py-2.5 font-semibold text-white shadow-sm transition hover:from-sky-600 hover:to-emerald-600">
@@ -82,6 +91,10 @@
   var tipoDocSelect = document.getElementById('id_tipo_documento');
   var empresaInput = document.getElementById('id_empresa_proveedora');
   var especialidadInput = document.getElementById('id_especialidad');
+  var patenteInput = document.getElementById('id_patente');
+  var patentesBox = document.getElementById('patentes-sugeridas');
+  var patentesChips = document.getElementById('patentes-chips');
+  var patenteLimpiar = document.getElementById('patente-limpiar');
   var info = document.getElementById('residentes-info');
   var lista = document.getElementById('residentes-lista');
   var preLista = document.getElementById('preautorizaciones-lista');
@@ -162,22 +175,84 @@
       });
   }
 
-  function consultarVisitante(rut) {
+  function csrfToken() {
+    var meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.content : '';
+  }
+
+  function limpiarPatentes() {
+    if (patentesChips) patentesChips.innerHTML = '';
+    if (patentesBox) patentesBox.classList.add('hidden');
+    if (patenteLimpiar) patenteLimpiar.classList.add('hidden');
+  }
+
+  function renderPatentes(d) {
+    if (!patentesBox || !patentesChips) return;
+    var patentes = d.patentes || [];
+    if (!patentes.length) {
+      limpiarPatentes();
+      return;
+    }
+    if (patenteInput && !patenteInput.value && d.patente_reciente) {
+      patenteInput.value = d.patente_reciente;
+    }
+    patentesChips.innerHTML = '';
+    patentes.forEach(function (patente) {
+      var chip = document.createElement('span');
+      chip.className = 'inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white py-0.5 pl-2.5 pr-1 text-xs text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200';
+      var usar = document.createElement('button');
+      usar.type = 'button';
+      usar.className = 'font-medium hover:underline';
+      usar.textContent = patente;
+      usar.addEventListener('click', function () {
+        if (patenteInput) patenteInput.value = patente;
+      });
+      var descartar = document.createElement('button');
+      descartar.type = 'button';
+      descartar.className = 'ml-1 rounded-full px-1 text-slate-400 hover:bg-slate-200 hover:text-red-600 dark:hover:bg-slate-700';
+      descartar.setAttribute('aria-label', 'Eliminar patente de sugerencias');
+      descartar.textContent = '×';
+      descartar.addEventListener('click', function () {
+        fetch('/conserjeria/api/visitante/patente-descartar/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() },
+          credentials: 'same-origin',
+          body: JSON.stringify({ rut: d.rut_formateado || rutInput.value, patente: patente })
+        }).then(function () {
+          chip.remove();
+          if (patenteInput && patenteInput.value === patente) patenteInput.value = '';
+          if (!patentesChips.children.length) limpiarPatentes();
+        });
+      });
+      chip.appendChild(usar);
+      chip.appendChild(descartar);
+      patentesChips.appendChild(chip);
+    });
+    patentesBox.classList.remove('hidden');
+    if (patenteLimpiar) {
+      patenteLimpiar.classList.toggle('hidden', !patenteInput.value);
+    }
+  }
+
+  function consultarVisitante(rut, conIndicador) {
     fetch('/conserjeria/api/visitante/?rut=' + encodeURIComponent(rut))
       .then(function (r) { return r.json(); })
       .then(function (d) {
+        renderPatentes(d);
         if (d.encontrado) {
           if (rutInput) rutInput.value = d.rut_formateado;
           if (nombreInput && !nombreInput.value) nombreInput.value = d.nombre_visitante;
           if (empresaInput && !empresaInput.value) empresaInput.value = d.empresa_proveedora;
           if (especialidadInput && !especialidadInput.value) especialidadInput.value = d.especialidad;
-          indicadorText.textContent = 'Visitante frecuente (última visita: ' + d.ultima_visita + ')';
-          mostrarIndicador(true);
-        } else {
+          if (conIndicador) {
+            indicadorText.textContent = 'Visitante frecuente (última visita: ' + d.ultima_visita + ')';
+            mostrarIndicador(true);
+          }
+        } else if (conIndicador) {
           mostrarIndicador(false);
         }
       })
-      .catch(function () { mostrarIndicador(false); });
+      .catch(function () { if (conIndicador) mostrarIndicador(false); });
   }
 
   var debounceTimer = null;
@@ -196,7 +271,9 @@
     }
     if (debounceTimer) clearTimeout(debounceTimer);
     debounceTimer = setTimeout(function () {
-      // Pre-autorización (requiere unidad) tiene prioridad; si no hay, busca visitante frecuente.
+      // Pre-autorización (requiere unidad) tiene prioridad; en ambos casos se
+      // consultan las patentes frecuentes. El indicador "Visitante frecuente"
+      // solo aparece cuando NO hay pre-autorización (evita doble banner).
       if (unidadId) {
         fetch('/conserjeria/api/unidad/' + unidadId + '/preautorizacion/?rut=' + encodeURIComponent(rut))
           .then(function (r) { return r.json(); })
@@ -205,14 +282,15 @@
               if (nombreInput && !nombreInput.value) nombreInput.value = d.nombre_visitante;
               setEstadoPreautorizado(false);
               mostrarBanner(true, d.nombre_visitante);
+              consultarVisitante(rut, false);
             } else {
               mostrarBanner(false);
-              consultarVisitante(rut);
+              consultarVisitante(rut, true);
             }
           })
           .catch(function () { mostrarBanner(false); });
       } else {
-        consultarVisitante(rut);
+        consultarVisitante(rut, true);
       }
     }, 300);
   }
@@ -224,6 +302,12 @@
   if (rutInput) {
     rutInput.addEventListener('input', validarRut);
     rutInput.addEventListener('blur', validarRut);
+  }
+  if (patenteLimpiar) {
+    patenteLimpiar.addEventListener('click', function () {
+      if (patenteInput) patenteInput.value = '';
+      patenteLimpiar.classList.add('hidden');
+    });
   }
 })();
 </script>

@@ -49,6 +49,7 @@ class EstacionamientoVisita(models.Model):
     hora_inicio = models.DateTimeField()
     hora_limite = models.DateTimeField()
     tiempo_excedido = models.BooleanField(default=False)
+    oculta_sugerencia = models.BooleanField(default=False)
 
     class Meta:
         verbose_name = "Estacionamiento de visita"

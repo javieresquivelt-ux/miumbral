@@ -5,6 +5,7 @@ from dateutil.relativedelta import relativedelta
 from django.utils import timezone
 
 from apps.core.validators import formatear_rut
+from apps.parking.models import EstacionamientoVisita
 
 from .models import PreAutorizacion, Visita
 
@@ -26,6 +27,47 @@ def visitante_reciente(condominio, rut):
         .order_by("-fecha_ingreso")
         .first()
     )
+
+
+def patentes_recientes(condominio, rut, limite_items=5):
+    """Patentes sugeridas para un RUT dentro de la ventana de retención.
+
+    Deduplica normalizando (``strip().upper()``), excluye vacías, ``ANON`` y
+    ``ANONIMIZADO``, y conserva el orden más reciente hasta ``limite_items``.
+    """
+    if condominio is None or not rut:
+        return []
+    limite = timezone.now() - relativedelta(months=condominio.meses_retencion_datos)
+    patentes = (
+        EstacionamientoVisita.objects.filter(
+            condominio=condominio,
+            visita__tipo_documento__in=[
+                Visita.TipoDocumento.RUT,
+                Visita.TipoDocumento.QR_CI_CHILE,
+            ],
+            visita__rut_documento=rut,
+            visita__anonimizado=False,
+            visita__fecha_ingreso__gte=limite,
+            oculta_sugerencia=False,
+        )
+        .exclude(patente="")
+        .order_by("-hora_inicio")
+        .values_list("patente", flat=True)
+    )
+
+    sugeridas = []
+    vistas = set()
+    for patente in patentes:
+        normalizada = (patente or "").strip().upper()
+        if not normalizada or normalizada in {"ANON", "ANONIMIZADO"}:
+            continue
+        if normalizada in vistas:
+            continue
+        vistas.add(normalizada)
+        sugeridas.append(normalizada)
+        if len(sugeridas) >= limite_items:
+            break
+    return sugeridas
 
 
 def visita_excedida(visita, ahora=None) -> bool:
