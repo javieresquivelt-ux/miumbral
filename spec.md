@@ -68,17 +68,20 @@ miumbral/
 │   └── asgi.py
 ├── apps/
 │   ├── core/                       # Mixins multi-tenant, middleware, validadores RUT, AuditLog, management commands
+│   │   ├── admin.py                # Registro en /admin/ de Condominio y AuditLog (solo lectura)
 │   │   ├── middleware.py           # CondominioContextMiddleware
 │   │   ├── mixins.py               # TenantQuerySetMixin, RoleRequiredMixin
-│   │   ├── permissions.py          # Permisos DRF por rol (IsConserje, IsAdminOrConserje, IsReadOnly)
-│   │   ├── validators.py           # validar_rut_chileno (Módulo 11), formatear_rut
+│   │   ├── permissions.py          # Permisos DRF por rol (IsConserje, IsOperativoRead)
+│   │   ├── validators.py           # validar_rut_chileno (Módulo 11), formatear_rut, extraer_rut_desde_input
 │   │   ├── models.py               # Condominio, AuditLog
+│   │   ├── forms.py                # CondominioConfigForm
 │   │   ├── services.py             # registrar_audit_log()
 │   │   ├── management/commands/
 │   │   │   ├── seed_demo_data.py
 │   │   │   └── purge_expired_visits.py
-│   │   └── views.py                # Healthcheck, dashboard redirector, switch tema/condominio
-│   ├── accounts/                   # User, MembresiaCondominio, login único, selector de comunidad
+│   │   └── views.py                # Healthcheck, dashboard redirector, comité y configuración admin
+│   ├── accounts/                   # User, MembresiaCondominio, login único, selector y gestión de membresías
+│   │   ├── admin.py                # Registro de User (UserAdmin) y MembresiaCondominio
 │   │   ├── models.py
 │   │   ├── forms.py
 │   │   ├── views.py
@@ -86,15 +89,19 @@ miumbral/
 │   ├── units/                      # Torre, Unidad, Residente (mantenedores + portal residente)
 │   │   ├── models.py
 │   │   ├── forms.py
-│   │   ├── views.py
-│   │   └── urls.py
+│   │   ├── views.py                # CRUD admin (con tenant_lookup por nivel)
+│   │   ├── portal_views.py         # Portal de residente (rol RESIDENTE)
+│   │   ├── urls.py
+│   │   └── urls_portal.py
 │   ├── visits/                     # Visita, PreAutorizacion, Libro de Visitas, API DRF /api/v1/visits/
 │   │   ├── models.py
 │   │   ├── forms.py
 │   │   ├── serializers.py
 │   │   ├── api_views.py
+│   │   ├── services.py             # preautorizacion_vigente(), visitante_reciente()
 │   │   ├── views.py
-│   │   └── urls.py
+│   │   ├── urls.py
+│   │   └── api_urls.py
 │   └── parking/                    # EstacionamientoVisita, BloqueoEstacionamiento, API DRF /api/v1/parking/
 │       ├── models.py
 │       ├── serializers.py
@@ -116,32 +123,43 @@ miumbral/
 │       │   └── MaintenanceModal.jsx
 │       └── utils/time.js
 ├── templates/                      # Django Templates + Tailwind CSS
-│   ├── base.html                   # Navbar, selector condominio, toggle Sol/Luna, atajos globales
+│   ├── base.html                   # Navbar responsive, selector condominio, toggle Sol/Luna, atajos, mensajes
+│   ├── includes/
+│   │   └── field_errors.html       # Bloque reutilizable de errores de campo (icono + role=alert)
 │   ├── accounts/
-│   │   ├── login.html
+│   │   ├── login.html              # Split-screen SaaS (panel brand + tarjeta de acceso)
 │   │   └── select_condominio.html
 │   ├── conserjeria/
 │   │   ├── consola.html            # Monta <div id="react-parking-console"></div> + bundle Vite
-│   │   └── visita_form.html        # Registro rápido keyboard-first + validación cruzada residentes
+│   │   └── visita_form.html        # Registro keyboard-first + residentes, pre-autorización y visitante frecuente en vivo
 │   ├── units/
 │   │   ├── unidades_list.html
+│   │   ├── object_form.html        # Formulario genérico de CRUD (con alta opcional de cuenta Portal)
+│   │   ├── object_confirm_delete.html
 │   │   └── residente_portal.html
 │   ├── comite/
 │   │   └── auditoria.html          # Solo lectura: métricas, excesos 4h y AuditLog
 │   └── admin_edificio/
-│       └── configuracion.html      # Parámetros condominio y gestión usuarios/membresías
+│       ├── configuracion.html      # Parámetros condominio
+│       ├── usuarios_list.html      # Búsqueda + filtros por rol/estado + columna Unidad
+│       └── usuario_form.html       # Alta/edición de membresías + vinculación a residente
 ├── static/
 │   ├── css/                        # Tailwind compilado / estilos base
-│   ├── js/                         # Atajos keyboard-first globales + toggle Sol/Luna
+│   ├── img/                        # logo-mark.svg (isotipo) y logo-brand.jpg (arte)
+│   ├── js/                         # keyboard-shortcuts.js, mobile-menu.js, theme-toggle.js
 │   └── frontend/                   # Output compilado de Vite (CSS + JS)
 ├── docker/
+│   ├── entrypoint.sh               # migrate + collectstatic al arrancar el contenedor
 │   └── nginx/
 │       └── default.conf            # Reverse proxy HTTPS + static files + headers de seguridad
+├── docker-compose.override.yml     # Overrides SOLO desarrollo (expone db en 5434)
 └── tests/                          # Suite de tests unitarios e integración
     ├── test_rut_validator.py
     ├── test_tenant_isolation.py    # Pruebas críticas anti-IDOR entre condominios
     ├── test_parking_api.py
     ├── test_visits_flow.py
+    ├── test_accounts_management.py # Usuarios/roles, filtros y vinculación Residente↔Usuario
+    ├── test_residente_account.py   # Alta de cuenta Portal desde ResidenteForm
     └── test_purge_command.py
 ```
 
@@ -181,7 +199,7 @@ erDiagram
    - `unidad` (FK), `user` (FK nullable), `nombre_completo` (CharField 150), `telefono_principal` (CharField 20), `telefono_secundario` (CharField 20, blank=True), `activo` (bool, default=True).
 7. **`Visita`** (`apps.visits.models`):
    - `unidad` (FK), `registrado_por` (FK User, `SET_NULL`, null=True), `tipo_documento` (`RUT`, `PASAPORTE`, `QR_CI_CHILE`, default=`RUT`), `rut_documento` (CharField 20), `nombre_visitante` (CharField 150), `tipo_visita` (`RESIDENTE`, `SALA_EVENTOS`, `TECNICA`), `empresa_proveedora` (CharField 120, blank=True), `especialidad` (CharField 100, blank=True), `es_programada` (bool, default=False), `estado_autorizacion` (`PENDIENTE`, `AUTORIZADO_LLAMADA`, `PRE_AUTORIZADO`, `RECHAZADO`), `autorizado_por_nombre` (CharField 150, blank=True), `fecha_ingreso` (DateTimeField, auto_now_add=True), `fecha_salida` (DateTimeField, null=True, blank=True), `anonimizado` (bool, default=False).
-   - Índices en `(fecha_salida)`, `(unidad, fecha_ingreso)`.
+   - Índices en `(fecha_salida)`, `(unidad, fecha_ingreso)` y `(rut_documento, fecha_ingreso)` (soporta el autocompletado de visitantes frecuentes).
 8. **`EstacionamientoVisita`** (`apps.parking.models`):
    - `visita` (OneToOneField `Visita`), `condominio` (FK `Condominio`), `patente` (CharField 12), `numero_box` (CharField 15, blank=True), `hora_inicio` (DateTimeField), `hora_limite` (DateTimeField = `hora_inicio + 4h`), `tiempo_excedido` (bool, default=False).
    - Índice en `(condominio, hora_limite)`.
@@ -263,6 +281,16 @@ Todos los endpoints requieren sesión autenticada + `condominio_activo` válido.
   ]
   ```
 
+### Endpoints de Apoyo en Conserjería (JSON)
+
+Además de `/api/v1/`, la consola de conserjería consume endpoints JSON ligeros (protegidos por sesión + CSRF + `condominio_activo`):
+
+| Método | Endpoint | Roles | Descripción |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/conserjeria/api/unidad/<id>/residentes/` | ADMIN, CONSERJE | Residentes (con teléfonos) y pre-autorizaciones vigentes de hoy de la unidad (validación telefónica cruzada). |
+| `GET` | `/conserjeria/api/unidad/<id>/preautorizacion/?rut=` | ADMIN, CONSERJE | Detección en vivo de pre-autorización vigente (unidad + RUT + hoy, no usada). |
+| `GET` | `/conserjeria/api/visitante/?rut=` | ADMIN, CONSERJE | Visitante frecuente más reciente dentro de la ventana de retención (autocompletado RUT/QR). |
+
 ---
 
 ## 7. Módulos Frontend: React (Vite) + Django Templates (Tailwind)
@@ -281,6 +309,9 @@ Todos los endpoints requieren sesión autenticada + `condominio_activo` válido.
    - **Identidad Visual y Logotipo:** Estética SaaS moderna alineada exactamente al logotipo oficial de **MiUmbral** (edificios + puerta/umbral + doble check): degradado **Azul Cian `#0EA5E9` → Verde Esmeralda `#10B981`** sobre **Azul Pizarra `#0F172A` / `#1E293B`** (en modo oscuro y panel izquierdo de login) o **`#F8FAFC`** (en modo claro), con tarjetas `rounded-2xl` y sombras suaves. El isotipo vectorial transparente vive en `static/img/logo-mark.svg` (acompañado del wordmark `Mi` + **`Umbral`** adaptativo a claro/oscuro) y el arte original en `static/img/logo-brand.jpg`.
    - **Navegación y Consola:** Navbar con enlace activo resaltado, pill de comunidad/rol, botón rápido `+ Nueva Visita (F2)`, tarjetas KPI con iconos y barra de ocupación, chips legibles para estados de autorización (`Llamada OK`, `Pre-autorizado`, `Pendiente`) y placas de patente en fuente monoespaciada.
    - **Login Split-Screen:** Pantalla de acceso moderna en 2 columnas (propuesta de valor + tarjeta de login).
+   - **Formulario de Conserjería en vivo:** `visita_form.html` muestra residentes + teléfonos y pre-autorizaciones de hoy de la unidad; al digitar/escanear el RUT (debounce 300 ms) detecta en vivo la pre-autorización (banner verde + `PRE_AUTORIZADO`) y, como fallback, autocompleta el visitante frecuente (nombre/empresa/especialidad) con el aviso "Visitante frecuente (última visita: …)". Soporta RUT escrito o cadena QR `RUN=...`.
+   - **Errores de validación accesibles:** inputs con error reciben borde rojo (`field-error`), bloques `role="alert"` con icono y banner superior resumen; `messages` de Django se muestran como alertas de éxito/error/aviso/info.
+   - **Full responsive:** breakpoint único `md`=768px; navbar con menú hamburguesa en móvil, consola React con tarjetas en móvil y tabla en desktop, tablas con `overflow-x-auto` y grids adaptables.
    - Atajos globales: `F2`/`Alt+N` (Nueva visita), `F3`/`Alt+T` (Visita técnica), `F4`/`Alt+S` (Buscar salida), `Alt+P` (Ajustar estacionamientos), `Alt+ArrowLeft` / `Esc` (Volver a vista padre en sub-vistas sin modal, usando `data-back-url` seguro para no salir de la aplicación).
    - Switch Sol/Luna en `base.html` usando clase `dark` en `<html>` persistida en `localStorage`.
 
@@ -290,6 +321,7 @@ Todos los endpoints requieren sesión autenticada + `condominio_activo` válido.
 
 - **Consumo de Pre-Autorizaciones en Conserjería:** Al ingresar RUT y Unidad en el formulario de visita, el sistema consulta si existe una `PreAutorizacion` vigente (`fecha_programada == hoy`, `utilizada == False`). Si existe, pre-selecciona `estado_autorizacion = 'PRE_AUTORIZADO'`, muestra aviso al conserje y al confirmar el ingreso marca `utilizada = True` dejando registro en `AuditLog`.
 - **`purge_expired_visits`:** Comando Django que recorre cada `Condominio`, toma `meses_retencion_datos` (default 12), selecciona visitas con `fecha_ingreso < now() - relativedelta(months=meses)` y `anonimizado=False`, reemplaza `nombre_visitante="ANONIMIZADO"`, `rut_documento="ANONIMIZADO"`, `estacionamiento.patente="ANON"`, marca `anonimizado=True` y registra evento en `AuditLog`.
+- **Ventana de retención reutilizada (autocompletado):** el autocompletado de visitantes frecuentes (`visitante_reciente`) respeta la misma ventana `meses_retencion_datos` y excluye visitas `anonimizado=True`, de modo que un dato purgado por Ley 21.442 nunca vuelve a autocompletarse ni exponerse.
 - **`seed_demo_data`:** Crea 2 condominios (*Condominio Parque Gambino* y *Edificio Mirador Santiago*), usuarios de prueba para los 4 roles (`ADMIN`, `CONSERJE`, `COMITE`, `RESIDENTE`, más un admin multi-comunidad), torres, unidades, residentes, visitas activas (en regla, próxima a vencer, excedida, técnica) y bloqueos.
 
 ---

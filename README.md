@@ -157,7 +157,7 @@ Abrir `http://127.0.0.1:8000/login/` y entrar con un usuario demo.
 ```bash
 python manage.py test
 ```
-La suite cubre: validador RUT, aislamiento multi-comunidad (anti-IDOR), RBAC, flujo de visitas (registro, validación cruzada, consumo de pre-autorización), API de parking (status/bloqueos/checkout) y purga Ley 21.442.
+La suite cubre: validador RUT, aislamiento multi-comunidad (anti-IDOR), RBAC, flujo de visitas (registro, validación cruzada, consumo de pre-autorización, detección en vivo y autocompletado de visitantes frecuentes RUT/QR), API de parking (status/bloqueos/checkout), gestión de usuarios/roles (búsqueda, filtros y vinculación Residente↔Usuario) y purga Ley 21.442.
 
 ---
 
@@ -173,6 +173,14 @@ Todos los endpoints requieren sesión autenticada + `condominio_activo` válido.
 | `PATCH` | `/api/v1/parking/blocks/<id>/` | ADMIN, CONSERJE |
 | `GET` | `/api/v1/visits/active/` | ADMIN, CONSERJE, COMITE |
 | `POST` | `/api/v1/visits/<id>/checkout/` | ADMIN, CONSERJE |
+
+### Endpoints de apoyo en conserjería (JSON)
+
+| Método | Endpoint | Roles | Descripción |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/conserjeria/api/unidad/<id>/residentes/` | ADMIN, CONSERJE | Residentes + teléfonos y pre-autorizaciones de hoy (validación telefónica). |
+| `GET` | `/conserjeria/api/unidad/<id>/preautorizacion/?rut=` | ADMIN, CONSERJE | Pre-autorización vigente en vivo (unidad + RUT + hoy). |
+| `GET` | `/conserjeria/api/visitante/?rut=` | ADMIN, CONSERJE | Visitante frecuente dentro de la ventana de retención (RUT/QR). |
 
 ---
 
@@ -237,7 +245,7 @@ curl -I https://miumbral.cl/login/
 | 1:00–1:30 | Admin | Configura capacidad/`meses_retencion_datos`; mantenedor de torres/unidades/residentes. |
 | 1:30–2:00 | Login `residente.parque` | Crea una **pre-autorización** para su visita. |
 | 2:00–3:00 | Login `conserje.parque` | Consola React: estacionamientos en tiempo real, temporizador 4h (verde/amarillo/rojo) y bloqueo por mantención. |
-| 3:00–3:45 | Conserje → nueva visita | Registro *keyboard-first* (F2/F3), validación RUT Módulo 11, validación telefónica cruzada y **consumo automático** de la pre-autorización. |
+| 3:00–3:45 | Conserje → nueva visita | Registro *keyboard-first* (F2/F3), validación RUT Módulo 11, validación telefónica cruzada, **detección en vivo de pre-autorización** (banner verde) y **autocompletado de visitante frecuente** (RUT/QR). |
 | 3:45–4:15 | Checkout | Salida de un vehículo excedido → `tiempo_excedido` marcado; cupo liberado. |
 | 4:15–4:45 | Login `comite.parque` | Panel de auditoría **solo lectura** (métricas + `AuditLog`). |
 | 4:45–5:00 | Cierre | `purge_expired_visits` (anonimización Ley 21.442) + suite de tests (`python manage.py test`). |
