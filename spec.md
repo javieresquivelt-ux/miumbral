@@ -102,12 +102,15 @@ miumbral/
 │   │   ├── views.py
 │   │   ├── urls.py
 │   │   └── api_urls.py
-│   └── parking/                    # EstacionamientoVisita, BloqueoEstacionamiento, API DRF /api/v1/parking/
-│       ├── models.py
+│   └── parking/                    # Estacionamiento (mantenedor), EstacionamientoVisita, Bloqueo, API DRF /api/v1/parking/
+│       ├── admin.py                # Registro de los 3 modelos de parking en /admin/
+│       ├── models.py               # Estacionamiento, EstacionamientoVisita, BloqueoEstacionamiento
+│       ├── forms.py                # EstacionamientoForm (motivo obligatorio si bloqueado)
 │       ├── serializers.py
 │       ├── api_views.py
-│       ├── services.py             # Cálculo de capacidad operativa, libres y validación de cupo
-│       └── urls.py
+│       ├── views.py                # CRUD de estacionamientos (solo ADMIN)
+│       ├── services.py             # Capacidad operativa (bloqueos aditivos), libres, validación de cupo
+│       └── urls.py                 # Mantenedor ADMIN + API DRF
 ├── frontend/                       # Aplicación React + Vite (Consola Estacionamientos 4h + Visitas Activas)
 │   ├── package.json
 │   ├── vite.config.js              # Build hacia static/frontend/ con manifest o nombre fijo
@@ -140,9 +143,13 @@ miumbral/
 │   ├── comite/
 │   │   └── auditoria.html          # Solo lectura: métricas, excesos 4h y AuditLog
 │   └── admin_edificio/
-│       ├── configuracion.html      # Parámetros condominio
+│       ├── configuracion.html      # Parámetros condominio + accesos rápidos
 │       ├── usuarios_list.html      # Búsqueda + filtros por rol/estado + columna Unidad
-│       └── usuario_form.html       # Alta/edición de membresías + vinculación a residente
+│       ├── usuario_form.html       # Alta/edición de membresías del equipo operativo
+│       ├── residente_acceso_form.html # Habilitar/editar acceso de residentes
+│       ├── estacionamientos_list.html # Mantenedor de espacios (tabla overflow-x-auto)
+│       ├── estacionamiento_form.html
+│       └── estacionamiento_confirm_delete.html
 ├── static/
 │   ├── css/                        # Tailwind compilado / estilos base
 │   ├── img/                        # logo-mark.svg (isotipo) y logo-brand.jpg (arte)
@@ -157,6 +164,7 @@ miumbral/
     ├── test_rut_validator.py
     ├── test_tenant_isolation.py    # Pruebas críticas anti-IDOR entre condominios
     ├── test_parking_api.py
+    ├── test_parking_management.py  # CRUD ADMIN, motivo, capacidad y anti-IDOR
     ├── test_visits_flow.py
     ├── test_accounts_management.py # Usuarios/roles, filtros y vinculación Residente↔Usuario
     ├── test_residente_account.py   # Alta de cuenta Portal desde ResidenteForm
@@ -172,6 +180,7 @@ erDiagram
     CONDOMINIO ||--|{ MEMBRESIA_CONDOMINIO : agrupa
     USER ||--|{ MEMBRESIA_CONDOMINIO : pertenece
     CONDOMINIO ||--|{ TORRE : contiene
+    CONDOMINIO ||--o{ ESTACIONAMIENTO : contiene
     CONDOMINIO ||--o{ BLOQUEO_ESTACIONAMIENTO : configura
     CONDOMINIO ||--o{ AUDIT_LOG : registra
     USER ||--o{ AUDIT_LOG : ejecuta
@@ -200,11 +209,16 @@ erDiagram
 7. **`Visita`** (`apps.visits.models`):
    - `unidad` (FK), `registrado_por` (FK User, `SET_NULL`, null=True), `tipo_documento` (`RUT`, `PASAPORTE`, `QR_CI_CHILE`, default=`RUT`), `rut_documento` (CharField 20), `nombre_visitante` (CharField 150), `tipo_visita` (`RESIDENTE`, `SALA_EVENTOS`, `TECNICA`), `empresa_proveedora` (CharField 120, blank=True), `especialidad` (CharField 100, blank=True), `es_programada` (bool, default=False), `estado_autorizacion` (`PENDIENTE`, `AUTORIZADO_LLAMADA`, `PRE_AUTORIZADO`, `RECHAZADO`), `autorizado_por_nombre` (CharField 150, blank=True), `fecha_ingreso` (DateTimeField, auto_now_add=True), `fecha_salida` (DateTimeField, null=True, blank=True), `anonimizado` (bool, default=False).
    - Índices en `(fecha_salida)`, `(unidad, fecha_ingreso)` y `(rut_documento, fecha_ingreso)` (soporta el autocompletado de visitantes frecuentes).
-8. **`EstacionamientoVisita`** (`apps.parking.models`):
+8. **`Estacionamiento`** (`apps.parking.models`):
+   - `condominio` (FK), `numero` (CharField 20), `ubicacion` (CharField 120, blank=True), `bloqueado` (bool, default=False), `motivo` (CharField 255, blank=True, obligatorio en el form si `bloqueado=True` y limpiado si no).
+   - `UniqueConstraint(fields=['condominio', 'numero'])`; `verbose_name="Espacio de estacionamiento"`.
+   - Bloqueo **estructural** de mantenedor ADMIN: descuenta 1 cupo por espacio en `capacidad_operativa`.
+9. **`EstacionamientoVisita`** (`apps.parking.models`):
    - `visita` (OneToOneField `Visita`), `condominio` (FK `Condominio`), `patente` (CharField 12), `numero_box` (CharField 15, blank=True), `hora_inicio` (DateTimeField), `hora_limite` (DateTimeField = `hora_inicio + 4h`), `tiempo_excedido` (bool, default=False).
    - Índice en `(condominio, hora_limite)`.
 9. **`BloqueoEstacionamiento`** (`apps.parking.models`):
    - `condominio` (FK), `cantidad_bloqueada` (PositiveIntegerField), `motivo` (CharField 255), `activo` (bool, default=True), `creado_por` (FK User, `SET_NULL`, null=True), `created_at` (DateTimeField, auto_now_add=True).
+   - Bloqueo **temporal** de conserjería: descuenta la suma de `cantidad_bloqueada` de los bloqueos activos.
 10. **`PreAutorizacion`** (`apps.visits.models`):
     - `unidad` (FK), `creado_por` (FK User), `rut_visitante` (CharField 20), `nombre_visitante` (CharField 150), `fecha_programada` (DateField), `utilizada` (bool, default=False), `created_at` (DateTimeField, auto_now_add=True).
 11. **`AuditLog`** (`apps.core.models`):
@@ -223,7 +237,7 @@ erDiagram
    - Define `tenant_lookup = 'condominio'` (sobreescribible, ej. `'torre__condominio'` o `'unidad__torre__condominio'`).
    - En `get_queryset()`, fuerza `.filter(**{self.tenant_lookup: self.request.condominio_activo})`. Si `condominio_activo` es `None`, retorna `.none()` o responde `403`.
 3. **Control de Roles (`RoleRequiredMixin` / DRF Permissions):**
-   - `ADMIN`: Configuración de condominio, usuarios/membresías, unidades/residentes, reportes.
+    - `ADMIN`: Configuración de condominio, usuarios/membresías (equipo + acceso de residentes), unidades/residentes, **mantenedor de estacionamientos**, reportes.
    - `CONSERJE`: Consola operativa, registro/salida de visitas, bloqueos de estacionamiento.
    - `COMITE`: Solo lectura (`GET` / vistas de consulta) en métricas, excesos y `AuditLog`.
    - `RESIDENTE`: Solo su propia `Unidad` (`unidad__residentes__user=request.user`): teléfonos, pre-autorizaciones e historial de su departamento.
@@ -305,7 +319,9 @@ Además de `/api/v1/`, la consola de conserjería consume endpoints JSON ligeros
      - Amarillo: `<= 30 min` restantes.
      - Rojo parpadeante (`animate-pulse`): tiempo excedido (`<= 0`).
    - `MaintenanceModal`: Formulario para crear/liberar bloqueos vía `POST/PATCH /api/v1/parking/blocks/`.
-3. **UX Keyboard-First, Sistema Visual SaaS y Tema Claro/Oscuro:**
+3. **Mantenedor de estacionamientos (solo ADMIN):** CRUD en `/admin-edificio/estacionamientos/` con `TenantQuerySetMixin` (`tenant_lookup='condominio'`) y `RoleRequiredMixin(['ADMIN'])`. `EstacionamientoForm.clean()` exige `motivo` si `bloqueado=True` y lo limpia si se desbloquea; `VisitaForm.clean()` rechaza un `numero_box` que coincida (`numero__iexact`) con un espacio bloqueado del condominio. `AuditLog` en crear/actualizar/eliminar. UI responsive con badges Disponible/Bloqueado y `← Volver` (`Alt+ArrowLeft`). Los bloqueos estructurales y temporales son **aditivos** en `capacidad_operativa` (documentado en `apps/parking/services.py`); la consola React no requiere cambios porque ya consume `capacidad_operativa`/`cupos_libres` del endpoint.
+
+4. **UX Keyboard-First, Sistema Visual SaaS y Tema Claro/Oscuro:**
    - **Identidad Visual y Logotipo:** Estética SaaS moderna alineada exactamente al logotipo oficial de **MiUmbral** (edificios + puerta/umbral + doble check): degradado **Azul Cian `#0EA5E9` → Verde Esmeralda `#10B981`** sobre **Azul Pizarra `#0F172A` / `#1E293B`** (en modo oscuro y panel izquierdo de login) o **`#F8FAFC`** (en modo claro), con tarjetas `rounded-2xl` y sombras suaves. El isotipo vectorial transparente vive en `static/img/logo-mark.svg` (acompañado del wordmark `Mi` + **`Umbral`** adaptativo a claro/oscuro) y el arte original en `static/img/logo-brand.jpg`.
    - **Navegación y Consola:** Navbar con enlace activo resaltado, pill de comunidad/rol, botón rápido `+ Nueva Visita (F2)`, tarjetas KPI con iconos y barra de ocupación, chips legibles para estados de autorización (`Llamada OK`, `Pre-autorizado`, `Pendiente`) y placas de patente en fuente monoespaciada.
    - **Login Split-Screen:** Pantalla de acceso moderna en 2 columnas (propuesta de valor + tarjeta de login).

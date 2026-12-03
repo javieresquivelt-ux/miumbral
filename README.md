@@ -50,6 +50,8 @@ flowchart LR
 
 > Restricción de stack: no se usan HTMX, Alpine.js, Celery ni Redis.
 
+> **Capacidad de estacionamientos:** la consola React lee `capacidad_operativa` y `cupos_libres` de la API. De esa capacidad se descuentan de forma **aditiva** los espacios `Estacionamiento.bloqueado=True` (mantenedor ADMIN, bloqueo estructural por espacio) y la suma de `BloqueoEstacionamiento` activos (bloqueo temporal de conserjería). Ambos mecanismos no deben solaparse sobre el mismo espacio físico.
+
 ---
 
 ## 3. Modelo Entidad-Relación (ERD)
@@ -59,6 +61,7 @@ erDiagram
     CONDOMINIO ||--|{ MEMBRESIA_CONDOMINIO : agrupa
     USER ||--|{ MEMBRESIA_CONDOMINIO : pertenece
     CONDOMINIO ||--|{ TORRE : contiene
+    CONDOMINIO ||--o{ ESTACIONAMIENTO : contiene
     CONDOMINIO ||--o{ BLOQUEO_ESTACIONAMIENTO : configura
     CONDOMINIO ||--o{ AUDIT_LOG : registra
     USER ||--o{ AUDIT_LOG : ejecuta
@@ -91,7 +94,7 @@ miumbral/
 │   ├── accounts/                # User, MembresiaCondominio, login, selector comunidad
 │   ├── units/                   # Torre, Unidad, Residente, portal residente
 │   ├── visits/                  # Visita, PreAutorizacion, libro de visitas, API DRF
-│   └── parking/                 # EstacionamientoVisita, Bloqueo, API DRF, capacidad
+│   └── parking/                 # Estacionamiento (mantenedor), EstacionamientoVisita, Bloqueo, API DRF, capacidad
 ├── frontend/                    # React + Vite (consola tiempo real)
 ├── templates/                   # Django Templates + Tailwind CSS
 ├── static/                      # CSS/JS base + bundle compilado de Vite
@@ -157,7 +160,7 @@ Abrir `http://127.0.0.1:8000/login/` y entrar con un usuario demo.
 ```bash
 python manage.py test
 ```
-La suite cubre: validador RUT, aislamiento multi-comunidad (anti-IDOR), RBAC, flujo de visitas (registro, validación cruzada, consumo de pre-autorización, detección en vivo y autocompletado de visitantes frecuentes RUT/QR), API de parking (status/bloqueos/checkout), gestión de usuarios/roles (búsqueda, filtros y vinculación Residente↔Usuario) y purga Ley 21.442.
+La suite cubre: validador RUT, aislamiento multi-comunidad (anti-IDOR), RBAC, flujo de visitas (registro, validación cruzada, consumo de pre-autorización, detección en vivo y autocompletado de visitantes frecuentes RUT/QR, rechazo de box bloqueado), API de parking (status/bloqueos/checkout), **mantenedor de estacionamientos (CRUD ADMIN, motivo obligatorio, impacto en capacidad y anti-IDOR)**, gestión de usuarios/roles (búsqueda, filtros y vinculación Residente↔Usuario) y purga Ley 21.442.
 
 ---
 
@@ -181,6 +184,15 @@ Todos los endpoints requieren sesión autenticada + `condominio_activo` válido.
 | `GET` | `/conserjeria/api/unidad/<id>/residentes/` | ADMIN, CONSERJE | Residentes + teléfonos y pre-autorizaciones de hoy (validación telefónica). |
 | `GET` | `/conserjeria/api/unidad/<id>/preautorizacion/?rut=` | ADMIN, CONSERJE | Pre-autorización vigente en vivo (unidad + RUT + hoy). |
 | `GET` | `/conserjeria/api/visitante/?rut=` | ADMIN, CONSERJE | Visitante frecuente dentro de la ventana de retención (RUT/QR). |
+
+### Mantenedor de estacionamientos (solo ADMIN)
+
+| Método | Ruta | Descripción |
+| :--- | :--- | :--- |
+| `GET` | `/admin-edificio/estacionamientos/` | Listado de espacios del condominio activo. |
+| `GET/POST` | `/admin-edificio/estacionamientos/nuevo/` | Alta de espacio (`numero` único por condominio, `ubicacion`, `bloqueado`, `motivo`). |
+| `GET/POST` | `/admin-edificio/estacionamientos/<id>/editar/` | Edición; `motivo` obligatorio si `bloqueado=True`, se limpia si se desbloquea. |
+| `GET/POST` | `/admin-edificio/estacionamientos/<id>/eliminar/` | Baja; todas las acciones registran `AuditLog`. |
 
 ---
 
@@ -242,7 +254,7 @@ curl -I https://miumbral.cl/login/
 | :--- | :--- | :--- |
 | 0:00–0:30 | Contexto | Problema del cuaderno físico; propuesta MiUmbral + Ley 21.442. |
 | 0:30–1:00 | Login `admin` | Autenticación única y **selector de comunidad** (multi-comunidad). |
-| 1:00–1:30 | Admin | Configura capacidad/`meses_retencion_datos`; mantenedor de torres/unidades/residentes. |
+| 1:00–1:30 | Admin | Configura capacidad/`meses_retencion_datos`; mantenedores de torres/unidades/residentes y de **estacionamientos** (bloqueo estructural por espacio). |
 | 1:30–2:00 | Login `residente.parque` | Crea una **pre-autorización** para su visita. |
 | 2:00–3:00 | Login `conserje.parque` | Consola React: estacionamientos en tiempo real, temporizador 4h (verde/amarillo/rojo) y bloqueo por mantención. |
 | 3:00–3:45 | Conserje → nueva visita | Registro *keyboard-first* (F2/F3), validación RUT Módulo 11, validación telefónica cruzada, **detección en vivo de pre-autorización** (banner verde) y **autocompletado de visitante frecuente** (RUT/QR). |
