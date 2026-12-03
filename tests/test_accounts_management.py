@@ -168,8 +168,16 @@ class AccountsManagementTests(TestCase):
 
     def test_columna_unidad_solo_residentes(self):
         self._login(self.admin_a, self.c1)
+        Residente.objects.create(
+            unidad=self.unidad_a,
+            user=self.residente_a,
+            nombre_completo="Residente A",
+            telefono_principal="9",
+        )
         response = self.client.get(reverse("core:usuarios"))
         content = response.content.decode()
+        self.assertIn("TORRE1 - 102", content)
+        # El badge ámbar solo aplica a residentes sin unidad; roles operativos muestran "—".
         self.assertNotIn("Sin unidad", content)
 
     def test_usuario_create_solo_roles_operativos(self):
